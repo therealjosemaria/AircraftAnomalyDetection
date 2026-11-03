@@ -1,5 +1,7 @@
 # API access and account links
 
+**Next required provider:** [Flightradar24 API](https://fr24api.flightradar24.com/) supports the owner-confirmed Australia departure/destination filter through `airports=both:AU`. It requires a separate API subscription and server-side token. See [the verified query, setup links and activation boundary](AUSTRALIA_ROUTE_SCOPE.md). This provider is not yet integrated, and no token or subscription has been created by the agent.
+
 Research date: 3 November 2026. Exa search reviewed 30 search-result entries across telemetry-provider, incident/replay and supporting-geographic-data workstreams, followed by primary-source reads. Repeated results were reconciled; entries are not 30 unique verified providers.
 
 ## Selected and integrated

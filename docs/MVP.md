@@ -1,5 +1,7 @@
 # MVP objective and acceptance criteria
 
+**Latest confirmed scope, pending route-data API access:** all available flights departing from OR arriving in Australia, regardless of present position or aircraft category. Exclude Singapore–New Zealand flights even when over Australia. See [Australia route scope and activation requirements](AUSTRALIA_ROUTE_SCOPE.md). The geographically filtered GA/business-jet deployment described below remains the active implementation until this route-aware feed is integrated; do not present it as the new filter.
+
 ## Product hypothesis
 
 Public aircraft telemetry can reveal certain extreme descent trajectories before the last tracking observation, without an AI agent, news reports or pilot-declared emergency being required as detector inputs. The experiment does not assume every aircraft is visible or every accident detectable.
