@@ -36,7 +36,7 @@ npm run dev
 
 Open the Local URL printed by Next.js (normally `http://127.0.0.1:3000`; another port is chosen if occupied). The Node API uses `127.0.0.1:5070`. `npm run dev` starts both processes; stopping it stops both. The collector keeps running while the browser is closed, as long as its process remains running.
 
-Historical replay works from the bundled record. Live monitoring needs the collector and internet access. Terrain estimates also need the elevation service unless every required sample is already cached. The target polling delay is ten seconds **after completion** of a request, plus up to one second jitter; actual observation cadence can be slower.
+Historical replay works from the bundled record. Hosted Live viewing uses the Vercel endpoint and internet access; the browser builds a rolling observation history while open. Local development and browser-closed continuous monitoring use the separate collector. Terrain estimates also need the separate terrain API and elevation service unless every required sample is already cached. The target polling delay is ten seconds **after completion** of a request, plus up to one second jitter; actual observation cadence can be slower.
 
 Production-shaped local run, in separate terminals:
 

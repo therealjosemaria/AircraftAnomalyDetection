@@ -49,3 +49,15 @@ The owner subsequently requested publication under the clean project name `aircr
 Ordinary HTTPS GET checks returned 200 and the expected page titles for Home, How it works, Privacy and Terms. The deployed historical JSON also returned 200 and identified N722BD with 1,028 observations. No authentication bypass or share link was used for these successful checks. A new hosted browser-interaction review was not performed; desktop/mobile interaction evidence above is from the local production build.
 
 Only the frontend is hosted by this release. Live collection and terrain projection still require the separate backend to be deployed and connected. The published UI must not be described as continuous hosted monitoring until that is done.
+
+## Hosted Live fix and end-to-end retest
+
+The initial deployment above did not provide a functioning hosted Live view. Commit `9afebc2af5ee534eb836e0933786507e3fde03cb` fixes it with a Vercel Node `/api/live` handler and real observation history accumulated in the viewer's browser. Deployment `dpl_68M8om5AJGeJL3s4ptiGUpexXReW` reached READY and serves the same clean production alias.
+
+- Production `/api/live` returned HTTP 200, `collectionMode: viewer-session`, and three actual aircraft. None matched the starter private/general-aviation candidate filter during this check; all were visible as map context.
+- Chromium visited the real published URL without bypass headers or share links. Three successful live responses arrived over approximately 21 seconds; all three aircraft changed position between the first and last response. This check used actual provider telemetry, with no mocked data or simulated movement.
+- Clicking a context marker selected the aircraft and enabled Show all aircraft. The table rendered three aircraft; selected readings and map history updated.
+- The hosted view was visually reviewed at 1440px desktop and 390px mobile, with no document overflow or browser runtime errors. Screenshots are retained as `validation/live-desktop.png` and `validation/live-mobile.png`.
+- Three new session-history tests passed: successive snapshots accumulate measurements and derive descent, cached duplicates add no evidence, and missing aircraft become stale and expire. The 16 existing telemetry tests, typecheck, formatter and production build also passed.
+
+This supersedes the earlier frontend-only limitation for Live viewing. Viewer sessions are not durable background collection: closing all viewers stops these hosted requests, and a reload resets local history. The independent collector is still required for browser-closed monitoring; terrain projection remains a separate backend dependency.
