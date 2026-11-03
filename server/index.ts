@@ -15,11 +15,13 @@ import {
 import { estimate } from './terrain';
 import { publicRequest } from './http';
 import { LIVE_SOURCE, inCoverage } from '../lib/coverage';
+import { RouteEnrichment, routeSettings } from './routes';
 
 if (fs.existsSync('.env')) process.loadEnvFile('.env');
 fs.mkdirSync('data/runtime', { recursive: true });
 const db = new Database('data/runtime/telemetry.sqlite');
 db.pragma('journal_mode = WAL');
+const routes = new RouteEnrichment(db, routeSettings(process.env));
 db.exec(`CREATE TABLE IF NOT EXISTS observations(icao TEXT,time REAL,received REAL,json TEXT,PRIMARY KEY(icao,time));
   CREATE TABLE IF NOT EXISTS terrain(key TEXT PRIMARY KEY,elevation REAL);
   CREATE TABLE IF NOT EXISTS terrain_budget(day TEXT PRIMARY KEY,count INTEGER);
@@ -31,6 +33,8 @@ const forecasts = new Map<
   { updatedAt: number; result: Awaited<ReturnType<typeof estimate>> }
 >();
 let forecastBusy = false;
+let routeRefresh: Promise<void> = Promise.resolve();
+let routeRefreshing = false;
 for (const row of db
   .prepare('SELECT json FROM observations WHERE time>? ORDER BY time')
   .all(Date.now() / 1000 - 600) as { json: string }[]) {
@@ -105,6 +109,15 @@ async function poll() {
     }
     const points = normalizeLive(await response.json()).filter(inCoverage);
     persist(points);
+    if (!routeRefreshing) {
+      routeRefreshing = true;
+      routeRefresh = routes
+        .refresh(points)
+        .catch(() => console.error('Route enrichment unavailable'))
+        .finally(() => {
+          routeRefreshing = false;
+        });
+    }
     lastSuccess = Date.now() / 1000;
     lastError = null;
     failures = 0;
@@ -142,6 +155,7 @@ const server = http.createServer(async (req, res) => {
           history,
           analysis: analyze(history, clock),
           classification: classify(history.at(-1)!.aircraftType),
+          route: routes.resolve(history.at(-1)!, clock),
           forecast: forecasts.get(history.at(-1)!.icao)?.result ?? null,
         }));
       return send(200, {
@@ -153,6 +167,7 @@ const server = http.createServer(async (req, res) => {
         region: { name: 'Australia, New Zealand and Southeast Asia' },
         clock,
         provider: 'ADSB.lol',
+        routeProviders: routes.usage(clock),
       });
     }
     if (url.pathname === '/api/health')
@@ -161,6 +176,7 @@ const server = http.createServer(async (req, res) => {
         lastSuccess,
         lastError,
         polls,
+        routeProviders: routes.usage(Date.now() / 1000),
       });
     if (url.pathname === '/api/projection') {
       let p: Observation | undefined,
@@ -201,7 +217,8 @@ server.listen(numeric('AIRCRAFT_API_PORT', 5070, 1024, 65535), '127.0.0.1', () =
 function stop() {
   stopping = true;
   clearTimeout(timer);
-  server.close(() => {
+  server.close(async () => {
+    await routeRefresh;
     db.close();
     process.exit(0);
   });

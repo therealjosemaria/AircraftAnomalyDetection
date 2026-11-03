@@ -39,3 +39,7 @@ The API subscription is separate from a normal Flightradar24 website subscriptio
 This is the confirmed requirement and a verified provider capability, **not an implemented or activated production filter**. The current site remains the previous AU/NZ/SEA geographic GA/business-jet feed. Its few matches are not Australia's total flying population.
 
 The owner has been asked to create a token and configure it as the server-only Production variable `FR24_API_TOKEN` in Vercel. Do not put it in a browser variable, commit, screenshot or documentation. Once credentials and plan capacity are available, implement the adapter, remove the client-side private-type restriction for this mode, show actual origin/destination fields, update source attribution and verify real inbound/outbound examples before publishing this scope as active.
+
+## Owner-selected free-tier approach
+
+The owner subsequently selected AirLabs and Aviationstack route information combined with ADSB.lol telemetry. FR24 credentials are not required for that approach. Matching adapters and persistent quota/cache handling are now implemented in the standalone collector; see [provider fusion](PROVIDER_FUSION.md). No authenticated requests have run yet. Provider field availability, all-aircraft route discovery and the hosted backend remain activation gates, so the production population has not been relabeled.

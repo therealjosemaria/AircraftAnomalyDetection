@@ -84,3 +84,9 @@ All observed aircraft appear as map context, with the candidate filter still con
 ## Current live-only scope
 
 The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits the combined region. Hosted session-history and terrain/backend limitations otherwise remain unchanged.
+
+## Provider matching and durable quotas
+
+`server/routes.ts` adds optional AirLabs and Aviationstack lookups to the persistent collector. `lib/routes.ts` holds normalized route evidence and conservative joining/Australia inclusion decisions. `data/reference/` holds the public-domain airport-country lookup and source checksum. The frontend's current response can carry `route` metadata without replacing telemetry history or numeric detector inputs.
+
+Route requests run separately from telemetry collection. SQLite immediate transactions reserve usage before sending and enforce provider-wide spacing, a rolling 31-day allowance and query-cache suppression across restarts/concurrent connections. No browser request triggers a metered provider lookup. Keys remain server-side; defaults disable providers. See [provider fusion](PROVIDER_FUSION.md). Existing Vercel-only live behavior and population are unchanged until the persistent backend and account field checks are completed.

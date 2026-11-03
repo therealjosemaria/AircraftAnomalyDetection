@@ -44,3 +44,7 @@ The published Live view can obtain current positions through a stateless Vercel 
 ## Current live-only scope
 
 The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits the combined region. Hosted session-history and terrain/backend limitations otherwise remain unchanged.
+
+## Optional provider enrichment
+
+AirLabs and Aviationstack adapters now enrich existing collector observations with independently sourced route fields, identity/time validation and persistent request budgets. They are disabled until server-side credentials and free-plan fields are verified. This is a matching foundation; it does not change discovery or activate the requested all-aircraft Australia-route population. See [provider fusion](PROVIDER_FUSION.md) for setup, budget limits and remaining gates.

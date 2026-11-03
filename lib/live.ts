@@ -18,6 +18,7 @@ export function mergeLive(
     history: points,
     analysis: analyze(points, clock),
     classification: classify(points.at(-1)!.aircraftType),
+    route: incoming.find((a) => a.observation.icao === icao)?.route,
     forecast: incoming.find((a) => a.observation.icao === icao)?.forecast ?? null,
   }));
 }

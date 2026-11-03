@@ -2,6 +2,7 @@ export type Observation = {
   icao: string;
   registration: string | null;
   aircraftType: string | null;
+  callsign?: string | null;
   time: number;
   receivedAt: number;
   lat: number;
@@ -29,6 +30,7 @@ export type Aircraft = {
   analysis: Analysis;
   history: Observation[];
   classification: string;
+  route?: import('./routes').RouteResolution;
   forecast?: {
     available: boolean;
     observationTime?: number;
@@ -118,6 +120,10 @@ export function normalizeLive(payload: unknown, receivedAt = Date.now() / 1000):
         icao: raw.hex.toLowerCase(),
         registration: typeof raw.r === 'string' ? raw.r : null,
         aircraftType: typeof raw.t === 'string' ? raw.t : null,
+        callsign:
+          typeof raw.flight === 'string' && /^[A-Z0-9]{2,8}$/.test(raw.flight.trim().toUpperCase())
+            ? raw.flight.trim().toUpperCase()
+            : null,
         time: snapshotAt - raw.seen_pos,
         receivedAt,
         lat: raw.lat,

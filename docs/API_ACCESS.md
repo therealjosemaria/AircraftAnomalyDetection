@@ -41,3 +41,9 @@ No account creation or secret is currently required from the owner. If another p
 ## Current regional query
 
 The live-only expansion supersedes the Sydney-circle example above. The app now sends one public `/v2/type/{comma-separated-types}` query for the existing GA/business-jet allowlist and filters returned positions into the requested AU/NZ/SEA envelopes. The API implementation passes the comma list to readsb `find_type`; geographic point queries are capped at 250 NM. Official source: https://github.com/adsblol/api/blob/main/src/adsb_api/utils/api_v2.py. This avoids a large fan-out of circle queries. Missing type metadata and sparse receiver coverage limit completeness; the filtered count is not total regional traffic. Access and key requirements remain unchanged.
+
+## Selected free-tier route augmentation
+
+The owner selected AirLabs and Aviationstack to complement ADSB.lol telemetry. Create accounts at [AirLabs](https://airlabs.co/signup) and [Aviationstack Free](https://aviationstack.com/signup/free). AirLabs advertises 1,000 monthly queries; Aviationstack currently lists 100/month and non-commercial use. Dashboard entitlements and actual response fields still require verification. No paid upgrade or automatic top-up has been enabled.
+
+The adapters, durable allowance/caching rules, configuration names and activation boundary are documented in [provider fusion](PROVIDER_FUSION.md). Configure keys in the persistent collector, not browser code. The deployed Vercel fallback does not spend these quotas. FR24 is an optional paid alternative, not required for this chosen approach.
