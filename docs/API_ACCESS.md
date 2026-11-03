@@ -44,6 +44,8 @@ The live-only expansion supersedes the Sydney-circle example above. The app now 
 
 ## Selected free-tier route augmentation
 
-The owner selected AirLabs and Aviationstack to complement ADSB.lol telemetry. Create accounts at [AirLabs](https://airlabs.co/signup) and [Aviationstack Free](https://aviationstack.com/signup/free). AirLabs advertises 1,000 monthly queries; Aviationstack currently lists 100/month and non-commercial use. Dashboard entitlements and actual response fields still require verification. No paid upgrade or automatic top-up has been enabled.
+The owner selected Aviationstack Free (100 requests/month, $0, HTTPS and Real-Time Flights, no commercial license or overage), and removed AirLabs. The Production variable is `AVIATION_STACK_API_KEY`. Real-Time Flights supplies per-flight departure/arrival fields where available; the paid Airline Routes endpoint is not needed for this approach.
 
-The adapters, durable allowance/caching rules, configuration names and activation boundary are documented in [provider fusion](PROVIDER_FUSION.md). Configure keys in the persistent collector, not browser code. The deployed Vercel fallback does not spend these quotas. FR24 is an optional paid alternative, not required for this chosen approach.
+[Account dashboard](https://aviationstack.com/login), [pricing](https://aviationstack.com/pricing), [API reference](https://docs.apilayer.com/aviationstack/docs/api-documentation).
+
+The API supports parsing and durable quotas; [setup and activation status](PROVIDER_FUSION.md) records the pending shared-storage approval and authenticated field check. No paid provider plan or top-up was enabled. FR24 remains an optional paid alternative.

@@ -12,7 +12,7 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 
 ## Implemented achievements
 
-- Added optional AirLabs/Aviationstack route adapters, identity/time checks, field fusion and durable free-tier request limits in the standalone collector. Credentials and authenticated field/coverage checks are still pending; this does not activate the all-Australian-departures/arrivals view. See [provider integration and setup](docs/PROVIDER_FUSION.md).
+- Added an optional Aviationstack route adapter, identity/time checks, field fusion and durable free-tier request limits in the standalone collector. The Production key is configured; shared-storage approval and authenticated field/coverage checks are still pending; this does not activate the all-Australian-departures/arrivals view. See [provider integration and setup](docs/PROVIDER_FUSION.md).
 - Reviewed GUMWHEEL's source in `therealjosemaria/cocowheel-webapp`, including its package manifest, contributor rules, UI standards, design tokens and deployment guide. Reused its Next.js/React/TypeScript/Leaflet/separate-Node/SQLite structure, with distinct application services and data. Updated Next.js to the patched 16.4.4 release rather than copying its older version.
 - Connected to ADSB.lol's public geographic API. An initial request returned 22 aircraft within 100 NM of Sydney before airborne/quality/scope filtering. Subsequent collector polls succeeded; this is access evidence, not a coverage benchmark.
 - Added a browser-independent collector with request timeouts, backoff, source-time normalization, deduplication, a rolling history, SQLite persistence and seven-day record retention. Detection runs on every accepted observation; state changes are stored locally.

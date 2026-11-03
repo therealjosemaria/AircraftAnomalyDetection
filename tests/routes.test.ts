@@ -29,17 +29,6 @@ const observation = (time = now) =>
     },
     time,
   )[0];
-const airlabs = (extra = {}) => ({
-  response: {
-    flight_icao: 'QFA123',
-    hex: 'abcdef',
-    status: 'en-route',
-    dep_iata: 'SIN',
-    arr_iata: 'SYD',
-    updated: now,
-    ...extra,
-  },
-});
 const aviation = (extra = {}) => ({
   data: [
     {
@@ -51,7 +40,13 @@ const aviation = (extra = {}) => ({
     },
   ],
 });
-const route = () => parseRoutes('airlabs', airlabs(), 'QFA123', now)[0];
+const route = () =>
+  parseRoutes(
+    'aviationstack',
+    aviation({ aircraft: { icao24: 'abcdef' }, live: { updated: '2026-11-04T04:00:00Z' } }),
+    'QFA123',
+    now,
+  )[0];
 
 test('trim ADS-B callsign and match Australian arrival even while overseas', () => {
   const p = observation();
@@ -106,9 +101,12 @@ test('ambiguous local time and codeshare number cannot establish a join', () => 
     now,
   );
   assert.equal(resolveRoute(observation(), records, now).status, 'unknown');
-  assert.deepEqual(parseRoutes('airlabs', airlabs({ flight_icao: 'EK123' }), 'QFA123', now), []);
+  assert.deepEqual(
+    parseRoutes('aviationstack', aviation({ flight: { icao: 'EK123' } }), 'QFA123', now),
+    [],
+  );
 });
-test('fill missing fields across providers and retain independent provenance; conflicts fail closed', () => {
+test('combine compatible route records and reject contradictory flight legs', () => {
   const a = { ...route(), departure: null };
   const b = parseRoutes(
     'aviationstack',
@@ -129,12 +127,12 @@ test('fill missing fields across providers and retain independent provenance; co
   assert.equal(conflict.australia, 'unknown');
 });
 test('disabled providers make no calls and unsafe allowance configuration is rejected', async () => {
-  assert.deepEqual(routeSettings({ AIRLABS_API_KEY: 'secret' }), {});
+  assert.deepEqual(routeSettings({ AVIATION_STACK_API_KEY: 'secret' }), {});
   assert.throws(() =>
     routeSettings({
       ROUTE_PROVIDERS_ENABLED: '1',
-      AIRLABS_API_KEY: 'secret',
-      AIRLABS_REQUEST_ALLOWANCE: '901',
+      AVIATION_STACK_API_KEY: 'secret',
+      AVIATION_STACK_REQUEST_ALLOWANCE: '91',
     }),
   );
   const db = new Database(':memory:');
@@ -148,11 +146,11 @@ test('disabled providers make no calls and unsafe allowance configuration is rej
 test('quota survives restart and duplicate collectors; exhausted allowance prevents network calls', async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'aircraft-routes-'));
   const filename = path.join(folder, 'quota.sqlite');
-  const settings = { airlabs: { key: 'do-not-log', allowance: 1, spacingSeconds: 3600 } };
+  const settings = { aviationstack: { key: 'do-not-log', allowance: 1, spacingSeconds: 3600 } };
   let count = 0;
   const request = async () => {
     count++;
-    return Response.json(airlabs());
+    return Response.json(aviation());
   };
   let db = new Database(filename);
   const service = new RouteEnrichment(db, settings, request);
@@ -185,7 +183,7 @@ test('network failure is counted, logs no credentials, and spacing survives cach
   try {
     const service = new RouteEnrichment(
       db,
-      { airlabs: { key: 'secret-value', allowance: 10, spacingSeconds: 3600 } },
+      { aviationstack: { key: 'secret-value', allowance: 10, spacingSeconds: 3600 } },
       async () => {
         count++;
         throw new Error('https://example.com/?api_key=secret-value');
@@ -202,55 +200,21 @@ test('network failure is counted, logs no credentials, and spacing survives cach
   }
 });
 
-test('provider fallback fills a missing endpoint without rewriting real altitude samples', async () => {
-  const db = new Database(':memory:');
-  const urls: URL[] = [];
-  const p = observation();
-  const original = JSON.stringify(p);
-  const service = new RouteEnrichment(
-    db,
-    {
-      airlabs: { key: 'a-key', allowance: 2, spacingSeconds: 3600 },
-      aviationstack: { key: 'b-key', allowance: 2, spacingSeconds: 43200 },
-    },
-    async (url) => {
-      urls.push(new URL(url));
-      return Response.json(url.includes('airlabs.co') ? airlabs({ dep_iata: null }) : aviation());
-    },
-  );
-  await service.refresh([p], now);
-  assert.equal(urls.length, 2);
-  assert.ok(
-    urls.every(
-      (url) => url.protocol === 'https:' && url.searchParams.get('flight_icao') === 'QFA123',
-    ),
-  );
-  const result = service.resolve(p, now);
-  assert.equal(result.departure?.iata, 'SIN');
-  assert.equal(result.arrival?.iata, 'SYD');
-  assert.equal(result.evidence.length, 2);
-  assert.equal(JSON.stringify(p), original);
-  assert.equal(
-    service.usage(now).reduce((sum, r) => sum + r.used, 0),
-    2,
-  );
-  db.close();
-});
 test('negative lookup cache prevents repeat requests after global spacing elapses', async () => {
   const db = new Database(':memory:');
   let count = 0;
   const service = new RouteEnrichment(
     db,
-    { airlabs: { key: 'key', allowance: 3, spacingSeconds: 3600 } },
+    { aviationstack: { key: 'key', allowance: 3, spacingSeconds: 3600 } },
     async () => {
       count++;
-      return Response.json({ response: null });
+      return Response.json({ data: [] });
     },
   );
   await service.refresh([observation()], now);
   await service.refresh([observation(now + 3601)], now + 3601);
   assert.equal(count, 1);
-  await service.refresh([observation(now + 21601)], now + 21601);
+  await service.refresh([observation(now + 43201)], now + 43201);
   assert.equal(count, 2);
   db.close();
 });
@@ -259,10 +223,10 @@ test('rolling allowance cannot reset at midnight or the calendar-month boundary'
   let count = 0;
   const service = new RouteEnrichment(
     db,
-    { airlabs: { key: 'key', allowance: 1, spacingSeconds: 3600 } },
+    { aviationstack: { key: 'key', allowance: 1, spacingSeconds: 3600 } },
     async () => {
       count++;
-      return Response.json({ response: null });
+      return Response.json({ data: [] });
     },
   );
   const start = Date.parse('2026-11-30T23:00:00Z') / 1000;
@@ -275,6 +239,11 @@ test('rolling allowance cannot reset at midnight or the calendar-month boundary'
 });
 test('contradictory airport country identifiers are rejected rather than merged', () => {
   assert.throws(() =>
-    parseRoutes('airlabs', airlabs({ arr_iata: 'SYD', arr_icao: 'NZAA' }), 'QFA123', now),
+    parseRoutes(
+      'aviationstack',
+      aviation({ arrival: { iata: 'SYD', icao: 'NZAA' } }),
+      'QFA123',
+      now,
+    ),
   );
 });

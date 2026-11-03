@@ -42,4 +42,4 @@ The owner has been asked to create a token and configure it as the server-only P
 
 ## Owner-selected free-tier approach
 
-The owner subsequently selected AirLabs and Aviationstack route information combined with ADSB.lol telemetry. FR24 credentials are not required for that approach. Matching adapters and persistent quota/cache handling are now implemented in the standalone collector; see [provider fusion](PROVIDER_FUSION.md). No authenticated requests have run yet. Provider field availability, all-aircraft route discovery and the hosted backend remain activation gates, so the production population has not been relabeled.
+The owner chose Aviationstack Free combined with ADSB.lol, then removed AirLabs. `AVIATION_STACK_API_KEY` is configured in Vercel Production. FR24 is not required. The adapter and both local/hosted quota paths are implemented; hosted activation awaits explicit approval for shared private storage. No authenticated Aviationstack request has run yet. See [provider enrichment](PROVIDER_FUSION.md). All-aircraft discovery and coverage verification remain outstanding, so the regional production population has not been relabeled.

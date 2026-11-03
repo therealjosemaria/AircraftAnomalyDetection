@@ -10,23 +10,23 @@ export type RouteSettings = {
 };
 export type RouteSettingsMap = Partial<Record<RouteProvider, RouteSettings>>;
 const WINDOW = 31 * 86400;
-const providers: RouteProvider[] = ['airlabs', 'aviationstack'];
+const providers: RouteProvider[] = ['aviationstack'];
 
 export function routeSettings(env: Record<string, string | undefined>): RouteSettingsMap {
   if (env.ROUTE_PROVIDERS_ENABLED !== '1') return {};
   const result: RouteSettingsMap = {};
   for (const provider of providers) {
-    const prefix = provider.toUpperCase(),
-      key = env[`${prefix}_API_KEY`];
+    const prefix = 'AVIATION_STACK',
+      key = env.AVIATION_STACK_API_KEY;
     if (!key) continue;
-    const maximum = provider === 'airlabs' ? 900 : 90;
+    const maximum = 90;
     const allowance = Number(env[`${prefix}_REQUEST_ALLOWANCE`] ?? maximum);
     if (!Number.isInteger(allowance) || allowance < 0 || allowance > maximum)
       throw new Error(`Invalid ${prefix}_REQUEST_ALLOWANCE (0–${maximum})`);
     result[provider] = {
       key,
       allowance,
-      spacingSeconds: provider === 'airlabs' ? 3600 : 12 * 3600,
+      spacingSeconds: 12 * 3600,
     };
   }
   return result;
@@ -50,7 +50,7 @@ export class RouteEnrichment {
   records(callsign: string | null | undefined): RouteRecord[] {
     if (!callsign) return [];
     const rows = this.db
-      .prepare('SELECT records FROM route_cache WHERE callsign=?')
+      .prepare("SELECT records FROM route_cache WHERE callsign=? AND provider='aviationstack'")
       .all(callsign) as { records: string }[];
     return rows.flatMap((r) => JSON.parse(r.records) as RouteRecord[]);
   }
@@ -125,14 +125,10 @@ export class RouteEnrichment {
         const point = eligible.find((p) => this.reserve(provider, p.callsign!, now));
         if (!point) continue;
         const callsign = point.callsign!;
-        const url = new URL(
-          provider === 'airlabs'
-            ? 'https://airlabs.co/api/v9/flight'
-            : 'https://api.aviationstack.com/v1/flights',
-        );
-        url.searchParams.set(provider === 'airlabs' ? 'api_key' : 'access_key', settings.key);
+        const url = new URL('https://api.aviationstack.com/v1/flights');
+        url.searchParams.set('access_key', settings.key);
         url.searchParams.set('flight_icao', callsign);
-        if (provider === 'aviationstack') url.searchParams.set('flight_status', 'active');
+        url.searchParams.set('flight_status', 'active');
         try {
           const response = await this.request(url.href);
           if (!response.ok) throw new Error('Provider request failed');

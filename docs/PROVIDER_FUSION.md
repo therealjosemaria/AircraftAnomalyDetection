@@ -1,59 +1,50 @@
-# Combining route providers with live telemetry
+# Aviationstack route enrichment
 
-## Implemented foundation
+## Current provider choice
 
-The standalone Node collector can now enrich real ADSB.lol observations using AirLabs and Aviationstack. Both adapters query a single ICAO flight callsign; route fields are independent of the telemetry sample. Neither adapter supplies altitude evidence to the detector. The Vercel-only fallback does not call these metered services.
+The owner selected Aviationstack Free: **100 requests/month, $0/month, HTTPS and Real-Time Flights, no commercial license or overage**. AirLabs was removed at the owner's request. Its adapter and configuration are no longer part of the application.
 
-| Source        | Role                                                                                          | Access                                                                                                                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ADSB.lol      | ICAO24, callsign, position, barometric/GNSS altitude, speed, track and reported vertical rate | Existing public endpoint; no key                                                                                                                                                         |
-| AirLabs       | Departure/arrival and flight identity/status where the account returns them                   | [Create account](https://airlabs.co/signup), [single-flight documentation](https://airlabs.co/docs/flight)                                                                               |
-| Aviationstack | Alternative departure/arrival and flight identity/status                                      | [Free account](https://aviationstack.com/signup/free), [pricing](https://aviationstack.com/pricing), [API documentation](https://docs.apilayer.com/aviationstack/docs/api-documentation) |
-| OurAirports   | Airport code → country reference                                                              | [Public-domain downloads](https://ourairports.com/data/); local checksum manifest in `data/reference/`                                                                                   |
+The Real-Time Flights `/v1/flights` response can contain departure and arrival airports. This does not require the separate paid Airline Routes endpoint. Actual populated fields still need an authenticated check. The plan's “Full Aviation Data” label does not establish that every record includes aircraft identity, position or altitude. ADSB.lol remains the frequent telemetry source.
 
-AirLabs advertises 1,000 free requests/month on its [official comparison page](https://airlabs.co/OAG-Airline-Schedules-Database-API); actual dashboard entitlements must be checked. Its single-flight docs label departure/arrival IATA codes as free, while some identity, timing, status and altitude fields are not explicitly marked free. A free response may therefore lack enough information for a safe join. Aviationstack currently lists 100 requests/month and non-commercial use on Free. Neither free account has been authenticated or tested here. No commercial-use entitlement or nationwide coverage is claimed.
+Links: [account dashboard](https://aviationstack.com/login), [pricing](https://aviationstack.com/pricing), [API reference](https://docs.apilayer.com/aviationstack/docs/api-documentation), [official endpoint overview](https://aviationstack.com/llms.txt).
 
-## Joining records
+## Server configuration
 
-- Preserve the broadcast callsign after trimming/uppercasing. Query each route provider by that ICAO callsign. Do not guess an IATA number, map a codeshare to its operator without evidence, or identify private operation from a callsign.
-- Require active/en-route status and either matching airframe identity or an explicit UTC flight window containing the observation. Reject contradictory airframe identifiers, stale source updates, stale retrievals and explicitly contradictory timing. Unzoned local airport times are not treated as UTC.
-- Route evidence expires after 20 minutes. A source update, when available, must also be within 20 minutes. This is slower metadata; telemetry retains its existing 30-second freshness gate and source timestamps.
-- Retain each provider's identity, fetch time, source update time, airport identifiers and scheduled UTC times. The single-flight API's closest result is not automatically accepted as the current leg.
-- Fill missing departure/arrival fields from matching records. Contradictory airport or country values produce `conflict` with Australian relevance `unknown`; a provider preference must not silently overwrite them.
-- Match airport countries against an authentic OurAirports reference, never aircraft nationality or current coordinates. Australian departure OR arrival → `include`; two known non-Australian endpoints → `exclude`; insufficient evidence → `unknown`.
-- Return the result under each aircraft's `route` field in the collector `/api/live`. Browser merges retain the current response's route metadata; they do not turn it into an altitude observation. The existing minimal UI has not acquired extra headings or panels.
+Use the owner's exact name, `AVIATION_STACK_API_KEY`. Production variable metadata was confirmed in the Vercel project without displaying or exporting its value. No browser/public key variable is used. Neither the key nor its API field entitlement has been validated by an authenticated request yet.
 
-## Free-tier budget and cache
-
-`server/routes.ts` stores normalized route records and request reservations in the existing persistent SQLite database. Reservations occur in an immediate transaction before network access. Concurrent collector connections and restarts cannot reset the counter. Failed calls consume a reservation; error logs omit URLs/keys. Positive evidence expires after 20 minutes; failed/empty/inactive lookups are suppressed for six hours. Cached stale records are rejected, not presented as current.
-
-Defaults are deliberately below advertised allocations:
-
-| Provider      | Hard allowance in any rolling 31 days | Minimum spacing across all aircraft |
-| ------------- | ------------------------------------: | ----------------------------------- |
-| AirLabs       |                          900 attempts | 1 hour                              |
-| Aviationstack |                           90 attempts | 12 hours                            |
-
-The second provider fills incomplete route records rather than querying every already-complete match. Quota exhaustion stops calls and leaves unmatched flights unknown. No account rotation, auto-top-up, purchase or quota bypass is implemented. Allowances can be lowered to the remaining allocation; dedicated project keys are needed because the local counter cannot see external usage. Losing/replacing the database loses budget history: restore it or set allowances to zero until the provider's allowance is independently checked. These limits are a subset demonstration, not sufficient route data for every Australian flight.
-
-## Activation and deployment boundary
-
-No keys are configured, no authenticated provider queries have run, and provider enrichment is disabled by default. Add server-only settings to the persistent collector's ignored `.env`:
+The standalone collector is opt-in with `ROUTE_PROVIDERS_ENABLED=1`. The Vercel route is eligible only in Production, with the key and shared state storage available; `ROUTE_PROVIDERS_ENABLED=0` explicitly disables it. Preview deployments cannot spend the Production quota.
 
 ```dotenv
-ROUTE_PROVIDERS_ENABLED=1
-AIRLABS_API_KEY=<AirLabs dashboard key>
-AVIATIONSTACK_API_KEY=<Aviationstack dashboard key>
-AIRLABS_REQUEST_ALLOWANCE=900
-AVIATIONSTACK_REQUEST_ALLOWANCE=90
+AVIATION_STACK_API_KEY=<server-only dashboard key>
+AVIATION_STACK_REQUEST_ALLOWANCE=90
 ```
 
-Never use `NEXT_PUBLIC_` variables or commit credentials. `AIRCRAFT_API_URL` connects the web app to the collector once it has a reachable deployment. Adding provider keys to Vercel alone does not activate this collector. Serverless deployment of the metered adapters requires a shared durable budget/cache; process memory or per-browser counters are insufficient.
+No key is needed for the existing ADSB.lol telemetry feed.
 
-The active production feed remains the regional GA/business-jet batch. Enrichment of those observed aircraft does not discover every airline or flight outside the region. The full Australia-origin/destination mode still needs authenticated account field verification, a quota-bounded airport/flight discovery strategy, global callsign telemetry queries, and removal of the UI type restriction for that mode. Do not relabel the current regional population as all Australian departures/arrivals. No extra paid infrastructure was provisioned.
+## Quota and cache
 
-## Reproduce reference and validation
+The default hard allowance is 90 attempts in a rolling 31-day window, with at least 12 hours between attempts across all aircraft. This spacing permits roughly two lookups/day, not continuous route discovery. A lower allowance can reflect remaining account capacity. Failed calls and crashes after reservation are counted. No top-up, upgrade, purchase, account rotation or quota bypass is implemented.
 
-Download the original CSV from the source URL recorded in `data/reference/airport-provenance.json`, then run `python3 scripts/build-airport-countries.py /path/to/airports.csv`. The script omits closed airports and ambiguous country mappings. The snapshot is not a flight-route database or a complete accuracy guarantee.
+Local collection uses SQLite immediate transactions. Vercel uses a private Blob state document and conditional ETag writes: read the latest state without cache, reserve the attempt atomically, then contact Aviationstack. Only the reservation winner sends a request. A short Next data cache reduces ordinary storage reads but never authorizes provider spending. State or storage failure suspends lookups while live ADSB.lol continues. No durable storage means `storage-required` and zero metered calls.
 
-Run `node --import tsx tests/routes.test.ts` for joining, missing fields, conflicts, repeated-flight safeguards, provider fallback, cache/budget behavior, restart/concurrent-connection persistence and credential redaction. Tests use explicit synthetic provider records, not purported historical flight records. Actual free-plan availability, join yield and route coverage remain unverified until account access is available.
+A private Vercel Blob store is **not yet provisioned**. Automatic approval review rejected creation because a persistent storage/billing resource needs explicit owner approval. The application is ready for either a connected store's `BLOB_STORE_ID` with Vercel-managed OIDC, or a server-only `BLOB_READ_WRITE_TOKEN`. No access setting was weakened. Blob has [included Hobby limits and usage-based Pro pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing); a free monthly cost on the owner's team is not assumed. The stored document is small, with approximately two writes per provider attempt. Ordinary reads are cached for five minutes; actual storage traffic still depends on visitors, regions and cache behavior.
+
+Use one budget authority for this provider account: hosted Blob or standalone SQLite. Do not enable independent collectors with the same account allocation. Restore budget history if storage is replaced; otherwise leave the allowance zero until actual provider capacity is checked. External dashboard/manual usage is not visible to the application's counter.
+
+## Matching and provenance
+
+- Query by the observed ICAO flight callsign. Do not guess IATA flight numbers or map codeshares without evidence.
+- Require active status plus a matching airframe or explicit UTC flight window. Reject contradictory identifiers/times and stale metadata. Unzoned local times are not UTC.
+- Retain provider identity, retrieval time, source update time when present, airport codes and scheduled UTC times. Route evidence expires after 20 minutes; stale cached data never becomes current telemetry.
+- Use the public-domain [OurAirports country reference](https://ourairports.com/data/), with the source checksum and rebuild script in this repository. Australian departure OR arrival qualifies; two known foreign endpoints exclude; missing/conflicting evidence remains unknown.
+- Include matched fields under `route` in the existing live API. They do not modify real altitude samples or numeric detector policy. The minimal rendered interface has no additional panels or headings.
+
+## Coverage boundary
+
+The active population remains the AU/NZ/SEA GA/business-jet type query. A route lookup enriches an already-observed aircraft; it does not discover every airline or every aircraft outside that query. Full Australia departure/destination coverage still requires a suitable quota-bounded discovery strategy, real field verification and a corresponding UI population change. The free plan and this partial matching implementation do not establish national coverage.
+
+## Reproducible checks
+
+`tests/routes.test.ts` checks parsing, current-leg matching, country selection, stale/unknown/conflicting records, SQLite persistence and credential redaction. `tests/hosted-routes.test.ts` exercises concurrent reservation, restart/spacing behavior, allowance exhaustion, clock rollback, failure accounting and storage failure before any provider call. Provider fixtures are explicitly synthetic controls, not historical flight evidence. Actual account access and production join yield remain pending shared-storage activation.
+
+The private Blob CAS implementation follows [conditional writes and consistent reads](https://vercel.com/docs/vercel-blob/using-blob-sdk). The pinned SDK uses an updated compatible Vercel configuration dependency to remove a transitive vulnerability; runtime audit passes.

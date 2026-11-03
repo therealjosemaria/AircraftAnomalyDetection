@@ -77,3 +77,11 @@ Chromium verified the production site at 1440px and 390px: live observations ren
 - A temporary independent collector on port 5072 returned health `ok`, one successful real ADSB.lol poll and seven available regional aircraft. All route states were `unknown`; both optional providers reported disabled and zero calls. These counts are a point-in-time check, not a coverage benchmark.
 - No rendered UI component or page changed, so no new desktop/mobile visual claim is made for this backend-only addition. Existing visual evidence applies to the unchanged interface.
 - Neither AirLabs nor Aviationstack has been authenticated. Free-plan field entitlement, production join yield, licensing suitability and the requested all-Australian-departures/arrivals coverage are not validated. The hosted fallback still uses the prior regional feed; new metered lookups run only in the persistent collector when explicitly enabled.
+
+## Aviationstack-only hosted preparation — 4 November 2026 Australia/Sydney
+
+The owner removed AirLabs and confirmed Aviationstack Free (100 requests/month, $0, HTTPS, no commercial license or overage). Vercel metadata confirms the server-only `AVIATION_STACK_API_KEY` in Production; its value was not displayed or exported. The application uses that exact name. No authenticated Aviationstack call has run yet.
+
+All 41 tests pass, including six new hosted concurrency/failure/budget controls and the retained numeric/historical controls. Typecheck, formatting and production build pass. Runtime dependency audit reports zero vulnerabilities after selecting the compatible patched Vercel configuration dependency. No rendered UI component changed.
+
+The hosted route now accepts optional enrichment only behind a durable private Blob budget. Missing storage returns `storage-required` while preserving ADSB.lol telemetry. Automatic approval review rejected creation of `aircraft-anomaly-state` because persistent storage and possible usage charges require explicit approval; no resource was created and the action was not retried. Actual account response fields, Blob API integration and production matching therefore remain unverified. The unit tests use synthetic records and an explicit in-memory CAS test double; they do not establish a real storage connection.

@@ -1,8 +1,10 @@
 import { analyze, classify, normalizeLive } from '../../../lib/telemetry';
 import { LIVE_SOURCE, inCoverage } from '../../../lib/coverage';
+import { hostedRoutes } from '../../../server/route-blob';
+import { attachRoutes } from '../../../server/hosted-routes';
 
 export const runtime = 'nodejs';
-export const maxDuration = 20;
+export const maxDuration = 45;
 
 export async function GET() {
   const backend =
@@ -30,10 +32,12 @@ export async function GET() {
       );
     const clock = Date.now() / 1000;
     const observations = normalizeLive(await response.json(), clock).filter(inCoverage);
+    const routes = await hostedRoutes(observations, clock);
     return Response.json(
       {
-        aircraft: observations.map((observation) => ({
+        aircraft: attachRoutes(observations, routes.state, clock).map(({ observation, route }) => ({
           observation,
+          route,
           history: [observation],
           analysis: analyze([observation], clock),
           classification: classify(observation.aircraftType),
@@ -46,6 +50,7 @@ export async function GET() {
         region: { name: 'Australia, New Zealand and Southeast Asia' },
         provider: 'ADSB.lol',
         collectionMode: 'viewer-session',
+        routeProvider: routes.info,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

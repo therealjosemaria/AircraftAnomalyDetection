@@ -47,4 +47,4 @@ The latest owner instruction supersedes earlier replay/Sydney-only UI requiremen
 
 ## Optional provider enrichment
 
-AirLabs and Aviationstack adapters now enrich existing collector observations with independently sourced route fields, identity/time validation and persistent request budgets. They are disabled until server-side credentials and free-plan fields are verified. This is a matching foundation; it does not change discovery or activate the requested all-aircraft Australia-route population. See [provider fusion](PROVIDER_FUSION.md) for setup, budget limits and remaining gates.
+The Aviationstack adapter can enrich existing collector observations with independently sourced route fields, identity/time validation and persistent request budgets. The owner configured `AVIATION_STACK_API_KEY` in Production. Hosted calls remain suspended until shared storage is approved/connected and free-plan fields can be verified. This is a matching foundation; it does not change discovery or activate the requested all-aircraft Australia-route population. See [provider fusion](PROVIDER_FUSION.md) for setup, budget limits and remaining gates.
