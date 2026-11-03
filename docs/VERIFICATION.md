@@ -41,3 +41,11 @@ Runtime SQLite and logs are deliberately ignored by Git. The historical fixture 
 - Privacy/Terms are factual descriptions of current behavior, not a jurisdictional compliance certification. A public launch still needs the owner's legal operator/contact details and review for the actual hosting and business arrangements. No legal entity or contact address was invented.
 
 Private GitHub source publication is separate from a verified running production deployment.
+
+## Vercel frontend publication
+
+The owner subsequently requested publication under the clean project name `aircraft-anomaly-detection`. Production deployment `dpl_7b59hgFF1YqCmT3xrKhsKx413V65` reached READY from source commit `acbbbf598573a1a16458b70764b4a20f0c6b0238`. The alias https://aircraft-anomaly-detection.vercel.app was assigned successfully.
+
+Ordinary HTTPS GET checks returned 200 and the expected page titles for Home, How it works, Privacy and Terms. The deployed historical JSON also returned 200 and identified N722BD with 1,028 observations. No authentication bypass or share link was used for these successful checks. A new hosted browser-interaction review was not performed; desktop/mobile interaction evidence above is from the local production build.
+
+Only the frontend is hosted by this release. Live collection and terrain projection still require the separate backend to be deployed and connected. The published UI must not be described as continuous hosted monitoring until that is done.

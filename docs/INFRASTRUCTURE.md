@@ -61,10 +61,14 @@ Only GET is accepted. Invalid identifiers/indices return 400, unknown aircraft r
 
 ## Hosting and growth plan
 
-Current deployment: local development only. Keep the persistent collector on an always-on Node host with a persistent volume. A Raspberry Pi, small VM or long-running container can support an initial region; capacity is not yet benchmarked. The Next.js frontend may share that host or use separate hosting with a private connection to the API. Do not place the collector inside short-lived serverless page requests or minute-granularity cron jobs.
+Current deployment: the Next.js interface is published on Vercel as `aircraft-anomaly-detection`, at https://aircraft-anomaly-detection.vercel.app. Its initial production deployment is `dpl_7b59hgFF1YqCmT3xrKhsKx413V65`, built from commit `acbbbf598573a1a16458b70764b4a20f0c6b0238`, in team `josemosciaros-projects`. Vercel reports READY. Default project protection settings were retained; the clean alias returned HTTP 200 through an ordinary unauthenticated request. No share link was created or access-control setting weakened.
+
+The deployment includes bundled recorded telemetry and client-side replay/detection. The Node collector, SQLite state and terrain API have not been deployed to an always-on host. The default API rewrite targets loopback and therefore does not supply Live monitoring or terrain estimates on Vercel. Configure `AIRCRAFT_API_URL` to a reachable, deliberately hosted backend before claiming those hosted flows work.
+
+Keep the persistent collector on an always-on Node host with a persistent volume. A Raspberry Pi, small VM or long-running container can support an initial region; capacity is not yet benchmarked. The Next.js frontend may share that host or use separate hosting with a private connection to the API. Do not place the collector inside short-lived serverless page requests or minute-granularity cron jobs.
 
 Sites was evaluated for the requested UI workflow, but its Worker runtime cannot directly host this persistent Node/SQLite collector. The runnable source follows the user-requested GUMWHEEL stack instead; no Sites deployment was created.
 
 Scale in this order: measure source coverage and costs; improve classification; tune/validate the detector; obtain provider permission/capacity for more geography; add source adapters with provenance and deduplication; then migrate storage to partitioned Postgres/PostGIS and a shared limiter when measured volume warrants it. Multiple websites can repeat the same underlying broadcast: more HTTP responses are not automatically more independent or fresher evidence. Preserve original source timestamps and altitude references when merging.
 
-No public domain, infrastructure purchase, account creation or production process change was performed during this implementation.
+A Vercel project and production frontend deployment were created at the owner's request. No domain purchase, backend hosting purchase or change to other projects' production services was performed.
