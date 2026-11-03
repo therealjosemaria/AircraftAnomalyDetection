@@ -48,4 +48,4 @@ The owner selected Aviationstack Free (100 requests/month, $0, HTTPS and Real-Ti
 
 [Account dashboard](https://aviationstack.com/login), [pricing](https://aviationstack.com/pricing), [API reference](https://docs.apilayer.com/aviationstack/docs/api-documentation).
 
-The API supports parsing and durable quotas; [setup and activation status](PROVIDER_FUSION.md) records the pending shared-storage approval and authenticated field check. No paid provider plan or top-up was enabled. FR24 remains an optional paid alternative.
+The API supports parsing and durable quotas; [setup and activation status](PROVIDER_FUSION.md) records the approved private storage connection and first successful guarded lookup. Actual route-field yield remains unverified. No paid provider plan or top-up was enabled. FR24 remains an optional paid alternative.

@@ -4,13 +4,13 @@
 
 The owner selected Aviationstack Free: **100 requests/month, $0/month, HTTPS and Real-Time Flights, no commercial license or overage**. AirLabs was removed at the owner's request. Its adapter and configuration are no longer part of the application.
 
-The Real-Time Flights `/v1/flights` response can contain departure and arrival airports. This does not require the separate paid Airline Routes endpoint. Actual populated fields still need an authenticated check. The plan's “Full Aviation Data” label does not establish that every record includes aircraft identity, position or altitude. ADSB.lol remains the frequent telemetry source.
+The Real-Time Flights `/v1/flights` response can contain departure and arrival airports. This does not require the separate paid Airline Routes endpoint. The first authenticated lookup succeeded; populated route fields and usable matching coverage remain unverified for the observed sample. The plan's “Full Aviation Data” label does not establish that every record includes aircraft identity, position or altitude. ADSB.lol remains the frequent telemetry source.
 
 Links: [account dashboard](https://aviationstack.com/login), [pricing](https://aviationstack.com/pricing), [API reference](https://docs.apilayer.com/aviationstack/docs/api-documentation), [official endpoint overview](https://aviationstack.com/llms.txt).
 
 ## Server configuration
 
-Use the owner's exact name, `AVIATION_STACK_API_KEY`. Production variable metadata was confirmed in the Vercel project without displaying or exporting its value. No browser/public key variable is used. Neither the key nor its API field entitlement has been validated by an authenticated request yet.
+Use the owner's exact name, `AVIATION_STACK_API_KEY`. Production variable metadata was confirmed in the Vercel project without displaying or exporting its value. No browser/public key variable is used. The first guarded Production lookup returned a successful provider result. No sample aircraft had a confirmed route join, so usable field availability and matching coverage are still unverified.
 
 The standalone collector is opt-in with `ROUTE_PROVIDERS_ENABLED=1`. The Vercel route is eligible only in Production, with the key and shared state storage available; `ROUTE_PROVIDERS_ENABLED=0` explicitly disables it. Preview deployments cannot spend the Production quota.
 
@@ -27,7 +27,9 @@ The default hard allowance is 90 attempts in a rolling 31-day window, with at le
 
 Local collection uses SQLite immediate transactions. Vercel uses a private Blob state document and conditional ETag writes: read the latest state without cache, reserve the attempt atomically, then contact Aviationstack. Only the reservation winner sends a request. A short Next data cache reduces ordinary storage reads but never authorizes provider spending. State or storage failure suspends lookups while live ADSB.lol continues. No durable storage means `storage-required` and zero metered calls.
 
-A private Vercel Blob store is **not yet provisioned**. Automatic approval review rejected creation because a persistent storage/billing resource needs explicit owner approval. The application is ready for either a connected store's `BLOB_STORE_ID` with Vercel-managed OIDC, or a server-only `BLOB_READ_WRITE_TOKEN`. No access setting was weakened. Blob has [included Hobby limits and usage-based Pro pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing); a free monthly cost on the owner's team is not assumed. The stored document is small, with approximately two writes per provider attempt. Ordinary reads are cached for five minutes; actual storage traffic still depends on visitors, regions and cache behavior.
+The owner explicitly approved creating the private Vercel Blob store `aircraft-anomaly-state` after the initial automatic review rejection. Store `store_zZjcIha5pd9arc7R` is now connected only to this project, in Sydney (`syd1`), with private access and an injected server-only `BLOB_READ_WRITE_TOKEN`. The token value was not displayed or exported. No site access setting changed. Blob has [included Hobby limits and usage-based Pro pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing); $0 storage cost on the owner's team is not assumed. The document uses approximately two writes per provider attempt. Ordinary reads are cached for five minutes; storage traffic still depends on visitors, regions and cache behavior.
+
+Production reports one attempt used, allowance 90 per rolling 31 days and status `ok`. Three simultaneous follow-up requests each reported the same usage of one, confirming live refreshes did not spend extra requests. This verifies deployed storage reservation/finalization and the provider call path; it does not establish useful route matches or national coverage.
 
 Use one budget authority for this provider account: hosted Blob or standalone SQLite. Do not enable independent collectors with the same account allocation. Restore budget history if storage is replaced; otherwise leave the allowance zero until actual provider capacity is checked. External dashboard/manual usage is not visible to the application's counter.
 
@@ -45,6 +47,6 @@ The active population remains the AU/NZ/SEA GA/business-jet type query. A route 
 
 ## Reproducible checks
 
-`tests/routes.test.ts` checks parsing, current-leg matching, country selection, stale/unknown/conflicting records, SQLite persistence and credential redaction. `tests/hosted-routes.test.ts` exercises concurrent reservation, restart/spacing behavior, allowance exhaustion, clock rollback, failure accounting and storage failure before any provider call. Provider fixtures are explicitly synthetic controls, not historical flight evidence. Actual account access and production join yield remain pending shared-storage activation.
+`tests/routes.test.ts` checks parsing, current-leg matching, country selection, stale/unknown/conflicting records, SQLite persistence and credential redaction. `tests/hosted-routes.test.ts` exercises concurrent reservation, restart/spacing behavior, allowance exhaustion, clock rollback, failure accounting and storage failure before any provider call. Provider fixtures are explicitly synthetic controls, not historical flight evidence. Actual provider access and shared storage are active; production join yield remains unverified because the observed aircraft had no confirmed route match.
 
 The private Blob CAS implementation follows [conditional writes and consistent reads](https://vercel.com/docs/vercel-blob/using-blob-sdk). The pinned SDK uses an updated compatible Vercel configuration dependency to remove a transitive vulnerability; runtime audit passes.
