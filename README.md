@@ -2,7 +2,7 @@
 
 An Australia-first experiment in detecting extreme aircraft descents from public telemetry. A conventional Node service collects observations and evaluates explainable rules; a minimal web interface shows live tracks and an authentic historical Learjet 60 replay. No AI agent or LLM is needed in the current data path.
 
-**Status:** the interface and recorded replay are deployed at [aircraft-anomaly-detection.vercel.app](https://aircraft-anomaly-detection.vercel.app). The private source repository is [therealjosemaria/AircraftAnomalyDetection](https://github.com/therealjosemaria/AircraftAnomalyDetection). The persistent collector and terrain API are not hosted by this deployment; Live monitoring and ground estimates still require a separately reachable API host. This is not a validated crash-warning system.
+**Status:** the interface and recorded replay are deployed at [aircraft-anomaly-detection.vercel.app](https://aircraft-anomaly-detection.vercel.app). The private source repository is [therealjosemaria/AircraftAnomalyDetection](https://github.com/therealjosemaria/AircraftAnomalyDetection). The Vercel live endpoint fetches real Sydney-region positions while the view is open; the browser accumulates successive observations for analysis. Browser-closed monitoring and ground estimates still require the separate collector/terrain API. This is not a validated crash-warning system.
 
 ## Objective and boundary
 

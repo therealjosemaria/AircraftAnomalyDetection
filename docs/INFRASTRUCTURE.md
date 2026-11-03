@@ -72,3 +72,11 @@ Sites was evaluated for the requested UI workflow, but its Worker runtime cannot
 Scale in this order: measure source coverage and costs; improve classification; tune/validate the detector; obtain provider permission/capacity for more geography; add source adapters with provenance and deduplication; then migrate storage to partitioned Postgres/PostGIS and a shared limiter when measured volume warrants it. Multiple websites can repeat the same underlying broadcast: more HTTP responses are not automatically more independent or fresher evidence. Preserve original source timestamps and altitude references when merging.
 
 A Vercel project and production frontend deployment were created at the owner's request. No domain purchase, backend hosting purchase or change to other projects' production services was performed.
+
+## Hosted Live view correction
+
+The initial frontend-only release left Live pointing to an unreachable loopback collector. `/api/live` now has an explicit Next.js Node route: if `AIRCRAFT_API_URL` is configured it proxies that collector; local development otherwise uses port 5070; on Vercel without a backend it fetches ADSB.lol directly. The public upstream request uses Next's shared data cache with a ten-second revalidation interval, a 12-second timeout, source timestamp validation and explicit 503 responses on failure. Cache reuse is best-effort, not a contractual provider quota guarantee.
+
+The browser polls every ten seconds after request completion and merges genuine source-timestamped observations in memory. Duplicate cached samples do not add evidence; stale aircraft are labelled and expire after ten minutes. Reloading starts a fresh session. This fixes the hosted live demonstration without claiming browser-closed collection or durable Vercel history. The independent persistent Node collector remains available for that purpose.
+
+All observed aircraft appear as map context, with the candidate filter still controlling the default list. Selecting an aircraft outside that filter explicitly enables Show all aircraft so it can be inspected. No aircraft positions are simulated. Terrain projection remains dependent on the separate API.

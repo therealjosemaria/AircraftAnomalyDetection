@@ -1,0 +1,57 @@
+import { analyze, classify, normalizeLive } from '../../../lib/telemetry';
+
+export const runtime = 'nodejs';
+export const maxDuration = 20;
+
+export async function GET() {
+  const backend =
+    process.env.AIRCRAFT_API_URL || (!process.env.VERCEL ? 'http://127.0.0.1:5070' : null);
+  try {
+    if (backend) {
+      const response = await fetch(`${backend.replace(/\/$/, '')}/api/live`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(12000),
+      });
+      return new Response(await response.text(), {
+        status: response.status,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      });
+    }
+    // Shared Next data cache reduces repeated upstream queries across visitors.
+    const response = await fetch('https://api.adsb.lol/v2/point/-33.95/151.18/100', {
+      next: { revalidate: 10 },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok)
+      return Response.json(
+        { error: 'Live updates are delayed. Retrying shortly.' },
+        { status: 503, headers: { 'Retry-After': response.headers.get('Retry-After') ?? '30' } },
+      );
+    const clock = Date.now() / 1000;
+    const observations = normalizeLive(await response.json(), clock);
+    return Response.json(
+      {
+        aircraft: observations.map((observation) => ({
+          observation,
+          history: [observation],
+          analysis: analyze([observation], clock),
+          classification: classify(observation.aircraftType),
+        })),
+        clock,
+        lastSuccess: clock,
+        lastError: null,
+        polls: null,
+        interval: 10,
+        region: { lat: -33.95, lon: 151.18, radius: 100 },
+        provider: 'ADSB.lol',
+        collectionMode: 'viewer-session',
+      },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  } catch {
+    return Response.json(
+      { error: 'Live updates are delayed. Retrying shortly.' },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+}

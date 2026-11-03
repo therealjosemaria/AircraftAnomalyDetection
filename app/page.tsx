@@ -10,6 +10,7 @@ import {
   displayState,
 } from '../lib/telemetry';
 import type { Forecast } from '../components/FlightMap';
+import { mergeLive } from '../lib/live';
 const FlightMap = dynamic(() => import('../components/FlightMap'), {
   ssr: false,
   loading: () => <div className="map map-loading">Loading map…</div>,
@@ -119,6 +120,7 @@ export default function Home() {
   const [forecast, setForecast] = useState<Forecast | null>(null),
     [estimating, setEstimating] = useState(false);
   const requestId = useRef(0);
+  const liveHistory = useRef(new Map<string, Observation[]>());
   useEffect(() => {
     const controller = new AbortController();
     fetch('/data/learjet-2026-11-01.json', { signal: controller.signal })
@@ -163,12 +165,16 @@ export default function Home() {
       try {
         const r = await fetch('/api/live', { signal: controller.signal });
         if (!r.ok) throw new Error('Live data is unavailable. Retrying shortly.');
-        setLive(await r.json());
+        const snapshot: Live = await r.json();
+        setLive({
+          ...snapshot,
+          aircraft: mergeLive(liveHistory.current, snapshot.aircraft, snapshot.clock),
+        });
         setError('');
       } catch (e) {
         if (!disposed) setError(e instanceof Error ? e.message : 'Live request failed');
       } finally {
-        if (!disposed) timer = setTimeout(refresh, 5000);
+        if (!disposed) timer = setTimeout(refresh, 10000);
       }
     }
     void refresh();
@@ -208,12 +214,16 @@ export default function Home() {
   const p = history.at(-1),
     clock = mode === 'replay' ? (p?.time ?? 0) : now;
   const analysis = useMemo(() => analyze(history, clock), [history, clock]);
-  const select = useCallback((icao: string) => {
-    setSelected(icao);
-    setForecast(null);
-    setEstimating(false);
-    requestId.current++;
-  }, []);
+  const select = useCallback(
+    (icao: string) => {
+      if (!candidates.some((a) => a.observation.icao === icao)) setShowAll(true);
+      setSelected(icao);
+      setForecast(null);
+      setEstimating(false);
+      requestId.current++;
+    },
+    [candidates],
+  );
   function switchMode(next: 'live' | 'replay') {
     setMode(next);
     setPlaying(false);
@@ -287,7 +297,7 @@ export default function Home() {
           </div>
           <FlightMap
             history={history.filter((x) => x.time >= clock - 300)}
-            aircraft={mode === 'live' ? candidates : []}
+            aircraft={mode === 'live' ? (live?.aircraft ?? []) : []}
             selected={p?.icao ?? ''}
             onSelect={select}
             forecast={validForecast}

@@ -34,3 +34,7 @@ The estimate deliberately corrects GNSS ellipsoidal height with EGM96 before com
 | Explain behavior through minimal UI       | Desktop/mobile map, replay, chart, selection, states and forecast exercised                        | Owner usability review and operational deployment                                                                                |
 
 Do not describe the hypothesis as proven until the remaining gates have been measured. Do not label an aircraft as crashed from a descent flag or a disappearance from reception.
+
+### Vercel viewing mode
+
+The published Live view can obtain current positions through a stateless Vercel endpoint and accumulate real history in browser memory. It does not run an always-on collection loop when nobody is viewing. The standalone collector retains the original background-monitoring behavior. This distinction is part of the deployment boundary, not a change to the detection policy.
