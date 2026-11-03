@@ -35,3 +35,7 @@ No account creation or secret is currently required from the owner. If another p
 - [Geoscience Australia elevation catalogue](https://www.ga.gov.au/scientific-topics/national-location-information/digital-elevation-data) — future self-hosted Australian terrain option; not in the current estimator.
 - [CASA register data](https://www.casa.gov.au/aircraft/aircraft-registration/data-files-registered-aircraft/downloading-and-using-our-data-files) — future aircraft enrichment, not proof of a flight's operating category.
 - [OurAirports airports/runways](https://ourairports.com/data/) — future approach/runway context; not yet used for classification.
+
+## Current regional query
+
+The live-only expansion supersedes the Sydney-circle example above. The app now sends one public `/v2/type/{comma-separated-types}` query for the existing GA/business-jet allowlist and filters returned positions into the requested AU/NZ/SEA envelopes. The API implementation passes the comma list to readsb `find_type`; geographic point queries are capped at 250 NM. Official source: https://github.com/adsblol/api/blob/main/src/adsb_api/utils/api_v2.py. This avoids a large fan-out of circle queries. Missing type metadata and sparse receiver coverage limit completeness; the filtered count is not total regional traffic. Access and key requirements remain unchanged.

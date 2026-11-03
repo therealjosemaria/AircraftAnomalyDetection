@@ -61,3 +61,11 @@ The initial deployment above did not provide a functioning hosted Live view. Com
 - Three new session-history tests passed: successive snapshots accumulate measurements and derive descent, cached duplicates add no evidence, and missing aircraft become stale and expire. The 16 existing telemetry tests, typecheck, formatter and production build also passed.
 
 This supersedes the earlier frontend-only limitation for Live viewing. Viewer sessions are not durable background collection: closing all viewers stops these hosted requests, and a reload resets local history. The independent collector is still required for browser-closed monitoring; terrain projection remains a separate backend dependency.
+
+## Live-only regional release
+
+Commit `4d396ad2dd2271df0476e4a5fc73422dc63fcd35`, deployment `dpl_GPmX823LLerbdN3zxrDrpp54RjKA`, removes replay from the website and expands GA/business-jet requests to Australia, New Zealand and Southeast Asia. Twenty-two tests, typecheck, production build and formatting passed. New geographic checks cover Sydney, Perth, Tasmania, Auckland, Christchurch, Chatham longitudes, Singapore, Bangkok, Jakarta and Manila, and reject unrelated continents.
+
+A real batch query returned 1,884 global type matches and three regional matches before freshness/airborne checks. The published `/api/live` endpoint subsequently returned HTTP 200 with two eligible observations (C208 and GLEX in Australia). These numbers document actual available telemetry, not a complete count of private aircraft or a promise of dense coverage in NZ/SEA. No data was fabricated to populate the map.
+
+Chromium verified the production site at 1440px and 390px: live observations rendered without choosing a mode; there was no Replay button, no historical-trace network request, no horizontal document overflow and no runtime error. How it works no longer describes replay or Sydney-only scope. The regional screenshots are retained in `docs/validation/regions-desktop.png` and `regions-mobile.png`. Offline historical fixtures/tests remain intact.

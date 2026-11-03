@@ -6,7 +6,7 @@ A live aircraft monitoring experiment in detecting extreme aircraft descents fro
 
 ## Objective and boundary
 
-Demonstrate continuous telemetry ingestion, descent-rate analysis, visible anomaly states, conditional time-to-terrain estimates and a projected ground intersection. Start around Sydney (100 nautical mile radius) with fixed-wing general aviation and business-jet **candidates**. Australia-wide coverage and verified private-flight classification are not claimed.
+Demonstrate continuous telemetry ingestion, descent-rate analysis, visible anomaly states, conditional time-to-terrain estimates and a projected ground intersection. Monitor regional envelopes across Australia, New Zealand and Southeast Asia for fixed-wing general aviation and business-jet **candidates**. Complete reception and verified private-flight classification are not claimed.
 
 No messaging, push/email notifications, emergency-service integrations, news monitoring, agent subscriptions, user accounts or billing are implemented. Agent access and anomaly subscriptions are future objectives only.
 
@@ -18,9 +18,9 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 - Added pressure-altitude regression, vertical-rate corroboration where available, persistence requirements and stale-position suspension. Normal descents and turns are covered by synthetic control tests.
 - Added separate position/progress flags for sustained low movement and loitering, including when altitude is unavailable. Expected-route and arrival-delay checks remain dependent on destination/timing enrichment.
 - Obtained an authentic ADSB.lol archive for N722BD / A9AB17 / LJ60, containing 1,028 observations on 1 November 2026. Preserved the downloaded gzip and its SHA-256.
-- Built responsive live/replay views with a map, aircraft selection, separate pressure/GNSS altitude lines, playback speed, scrubber and explainable states.
+- Built responsive live views with a map, aircraft selection, separate pressure/GNSS altitude lines, explainable states and rolling history. Historical playback is now offline validation only.
 - Kept the interface visual: a map, compact information cells, action buttons, timeline and graph. Sources and limitations sit behind a small disclosure, without an introduction or explanatory panels.
-- Added shared Home / How it works navigation and Privacy / Terms pages, reviewed on mobile and desktop. The live/replay screen has no draft, research or prototype branding.
+- Added shared Home / How it works navigation and Privacy / Terms pages, reviewed on mobile and desktop. The live screen has no draft, research or prototype branding.
 - Added a terrain intersection calculation using SRTM90 terrain and an EGM96 geoid correction for GNSS height. Severe in-scope live trajectories are eligible for automatic forecasts; the selected trajectory can also be estimated on demand. Forecasts depend on available inputs and terrain-service capacity.
 - Recorded causal replay results and sampling sensitivity. These do not establish real-world warning lead time before impact.
 
@@ -36,7 +36,7 @@ npm run dev
 
 Open the Local URL printed by Next.js (normally `http://127.0.0.1:3000`; another port is chosen if occupied). The Node API uses `127.0.0.1:5070`. `npm run dev` starts both processes; stopping it stops both. The collector keeps running while the browser is closed, as long as its process remains running.
 
-Historical replay works from the bundled record. Hosted Live viewing uses the Vercel endpoint and internet access; the browser builds a rolling observation history while open. Local development and browser-closed continuous monitoring use the separate collector. Terrain estimates also need the separate terrain API and elevation service unless every required sample is already cached. The target polling delay is ten seconds **after completion** of a request, plus up to one second jitter; actual observation cadence can be slower.
+Offline historical validation uses the bundled record. Hosted Live viewing uses the Vercel endpoint and internet access; the browser builds a rolling observation history while open. Local development and browser-closed continuous monitoring use the separate collector. Terrain estimates also need the separate terrain API and elevation service unless every required sample is already cached. The target polling delay is ten seconds **after completion** of a request, plus up to one second jitter; actual observation cadence can be slower.
 
 Production-shaped local run, in separate terminals:
 
