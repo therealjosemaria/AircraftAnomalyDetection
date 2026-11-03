@@ -18,7 +18,6 @@ export default function FlightMap({
   selected,
   onSelect,
   forecast,
-  mode,
   state,
 }: {
   history: Observation[];
@@ -26,18 +25,16 @@ export default function FlightMap({
   selected: string;
   onSelect: (icao: string) => void;
   forecast: Forecast | null;
-  mode: string;
   state: string;
 }) {
   const element = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
     layer = useRef<L.LayerGroup | null>(null);
-  const modeRef = useRef('');
   useEffect(() => {
     if (!element.current) return;
     const instance = L.map(element.current, { zoomControl: false, scrollWheelZoom: false }).setView(
-      [26.68, -80.23],
-      11,
+      [-12, 138],
+      3,
     );
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
@@ -45,6 +42,13 @@ export default function FlightMap({
       maxZoom: 18,
     }).addTo(instance);
     L.control.zoom({ position: 'bottomright' }).addTo(instance);
+    instance.fitBounds(
+      [
+        [-49, 92],
+        [29, 185],
+      ],
+      { padding: [16, 16] },
+    );
     map.current = instance;
     layer.current = L.layerGroup().addTo(instance);
     const observer = new ResizeObserver(() => instance.invalidateSize());
@@ -60,13 +64,6 @@ export default function FlightMap({
       group = layer.current;
     if (!instance || !group) return;
     group.clearLayers();
-    if (modeRef.current !== mode) {
-      instance.setView(
-        mode === 'live' ? [-33.95, 151.18] : [26.68, -80.23],
-        mode === 'live' ? 8 : 11,
-      );
-      modeRef.current = mode;
-    }
     const color =
       state === 'severe'
         ? '#ba3a22'
@@ -127,16 +124,12 @@ export default function FlightMap({
           .addTo(group);
       }
     }
-  }, [history, aircraft, selected, onSelect, forecast, mode, state]);
+  }, [history, aircraft, selected, onSelect, forecast, state]);
   return (
     <div
       ref={element}
       className="map"
-      aria-label={
-        mode === 'live'
-          ? 'Live aircraft map around Sydney'
-          : 'Historical Learjet flight track near Palm Beach'
-      }
+      aria-label={'Live aircraft across Australia, New Zealand and Southeast Asia'}
     />
   );
 }

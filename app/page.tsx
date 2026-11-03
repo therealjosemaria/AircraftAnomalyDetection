@@ -1,14 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  analyze,
-  traceObservations,
-  type Aircraft,
-  type Observation,
-  type Trace,
-  displayState,
-} from '../lib/telemetry';
+import { analyze, type Aircraft, type Observation, displayState } from '../lib/telemetry';
 import type { Forecast } from '../components/FlightMap';
 import { mergeLive } from '../lib/live';
 const FlightMap = dynamic(() => import('../components/FlightMap'), {
@@ -32,7 +25,7 @@ type Live = {
   lastError: string | null;
   polls: number;
   interval: number;
-  region: { lat: number; lon: number; radius: number };
+  region: { name: string };
   clock: number;
 };
 
@@ -107,13 +100,8 @@ function AltitudeChart({
 }
 
 export default function Home() {
-  const [mode, setMode] = useState<'replay' | 'live'>('replay'),
-    [all, setAll] = useState<Observation[]>([]),
-    [error, setError] = useState('');
-  const [elapsed, setElapsed] = useState(0),
-    [playing, setPlaying] = useState(false),
-    [speed, setSpeed] = useState(1),
-    [live, setLive] = useState<Live | null>(null);
+  const [error, setError] = useState('');
+  const [live, setLive] = useState<Live | null>(null);
   const [selected, setSelected] = useState(''),
     [showAll, setShowAll] = useState(false),
     [now, setNow] = useState(0);
@@ -122,42 +110,11 @@ export default function Home() {
   const requestId = useRef(0);
   const liveHistory = useRef(new Map<string, Observation[]>());
   useEffect(() => {
-    const controller = new AbortController();
-    fetch('/data/learjet-2026-11-01.json', { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error('Historical data unavailable');
-        return r.json();
-      })
-      .then((j: Trace) => setAll(traceObservations(j)))
-      .catch((e) => {
-        if (e.name !== 'AbortError') setError(e.message);
-      });
-    return () => controller.abort();
-  }, []);
-  useEffect(() => {
     setNow(Date.now() / 1000);
     const timer = setInterval(() => setNow(Date.now() / 1000), 1000);
     return () => clearInterval(timer);
   }, []);
-  const start = all.length ? Math.max(all[0].time, all.at(-1)!.time - 180) : 0,
-    end = all.at(-1)?.time ?? 0,
-    duration = end - start;
   useEffect(() => {
-    if (mode !== 'replay' || !playing) return;
-    let previous = performance.now();
-    const timer = setInterval(() => {
-      const current = performance.now(),
-        delta = ((current - previous) / 1000) * speed;
-      previous = current;
-      setElapsed((value) => Math.min(duration, value + delta));
-    }, 100);
-    return () => clearInterval(timer);
-  }, [playing, speed, duration, mode]);
-  useEffect(() => {
-    if (elapsed >= duration && duration > 0) setPlaying(false);
-  }, [elapsed, duration]);
-  useEffect(() => {
-    if (mode !== 'live') return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>,
       disposed = false;
@@ -183,7 +140,7 @@ export default function Home() {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [mode]);
+  }, []);
   const candidates = useMemo(
     () =>
       live?.aircraft.filter((a) => showAll || !a.classification.startsWith('Unclassified')) ?? [],
@@ -203,16 +160,9 @@ export default function Home() {
     [candidates],
   );
   const liveSelected = ranked.find((a) => a.observation.icao === selected) ?? ranked[0];
-  const replayIndex = useMemo(() => {
-    let i = all.findIndex((p) => p.time > start + elapsed);
-    return i < 0 ? all.length - 1 : Math.max(0, i - 1);
-  }, [all, start, elapsed]);
-  const history = useMemo(
-    () => (mode === 'replay' ? all.slice(0, replayIndex + 1) : (liveSelected?.history ?? [])),
-    [mode, all, replayIndex, liveSelected],
-  );
+  const history = liveSelected?.history ?? [];
   const p = history.at(-1),
-    clock = mode === 'replay' ? (p?.time ?? 0) : now;
+    clock = now;
   const analysis = useMemo(() => analyze(history, clock), [history, clock]);
   const select = useCallback(
     (icao: string) => {
@@ -224,17 +174,9 @@ export default function Home() {
     },
     [candidates],
   );
-  function switchMode(next: 'live' | 'replay') {
-    setMode(next);
-    setPlaying(false);
-    setForecast(null);
-    setEstimating(false);
-    setError('');
-    requestId.current++;
-  }
   const validForecast =
     analysis.state !== 'stale' && p
-      ? ([forecast, mode === 'live' ? liveSelected?.forecast : null].find(
+      ? ([forecast, liveSelected?.forecast].find(
           (value) => value?.observationTime && Math.abs(value.observationTime - p.time) <= 15,
         ) ?? null)
       : null;
@@ -244,7 +186,7 @@ export default function Home() {
     setEstimating(true);
     setForecast(null);
     try {
-      const q = mode === 'replay' ? `mode=replay&index=${replayIndex}` : `icao=${p.icao}`;
+      const q = `icao=${p.icao}`;
       const r = await fetch(`/api/projection?${q}`);
       const body = await r.json();
       if (id === requestId.current)
@@ -260,48 +202,28 @@ export default function Home() {
       if (id === requestId.current) setEstimating(false);
     }
   }
-  const currentId =
-    mode === 'replay' ? 'N722BD' : (p?.registration ?? p?.icao ?? 'Select aircraft');
-  const noData = mode === 'live' && (!live?.lastSuccess || now - live.lastSuccess > 60);
+  const currentId = p?.registration ?? p?.icao ?? 'Select aircraft';
+  const noData = !live?.lastSuccess || now - live.lastSuccess > 60;
   return (
     <main>
-      <section className="intro">
-        <h1 className="sr-only">Aircraft monitoring</h1>
-        <div className="mode-switch" aria-label="Data mode">
-          <button onClick={() => switchMode('replay')} aria-pressed={mode === 'replay'}>
-            Replay
-          </button>
-          <button onClick={() => switchMode('live')} aria-pressed={mode === 'live'}>
-            <span className="small-dot" />
-            Live
-          </button>
-        </div>
-      </section>
+      <h1 className="sr-only">Live aircraft monitoring</h1>
       {error && (
         <div className="notice" role="status">
-          {error}{' '}
-          {mode === 'replay' && (
-            <button onClick={() => window.location.reload()}>Reload data</button>
-          )}
+          {error}
         </div>
       )}
       <section className="workspace">
         <div className="map-panel">
           <div className="panel-toolbar">
-            <span>
-              {mode === 'replay'
-                ? 'Palm Beach County, Florida'
-                : `Sydney region · ${live?.region.radius ?? 100} NM radius`}
-            </span>
-            <span className="map-date">{mode === 'replay' ? '01 NOV 2026' : 'AUSTRALIA'}</span>
+            <span>Australia · New Zealand · Southeast Asia</span>
+            <span className="map-date">{live?.aircraft.length ?? 0} aircraft</span>
           </div>
           <FlightMap
             history={history.filter((x) => x.time >= clock - 300)}
-            aircraft={mode === 'live' ? (live?.aircraft ?? []) : []}
+            aircraft={live?.aircraft ?? []}
             selected={p?.icao ?? ''}
             onSelect={select}
             forecast={validForecast}
-            mode={mode}
             state={displayState(analysis)}
           />
         </div>
@@ -320,11 +242,9 @@ export default function Home() {
             <div>
               <strong>{labels[displayState(analysis)]}</strong>
               <small>
-                {mode === 'replay'
-                  ? `${time(p?.time ?? start)} UTC`
-                  : noData
-                    ? 'Updates delayed'
-                    : `${fmt(Math.max(0, now - (p?.time ?? now)))}s since position`}
+                {noData
+                  ? 'Updates delayed'
+                  : `${fmt(Math.max(0, now - (p?.time ?? now)))}s since position`}
               </small>
             </div>
           </div>
@@ -383,133 +303,62 @@ export default function Home() {
           </div>
         </aside>
       </section>
-      {mode === 'replay' ? (
-        <section className="playback panel">
-          <div className="play-controls">
-            <button
-              className="play-button"
-              onClick={() => {
-                if (elapsed >= duration) setElapsed(0);
-                setPlaying((v) => !v);
-              }}
-              disabled={!all.length}
-            >
-              {playing ? 'Ⅱ Pause' : '▶ Play'}
-            </button>
-            <button
-              className="restart-button"
-              aria-label="Restart replay"
-              onClick={() => {
-                setElapsed(0);
-                setPlaying(false);
-                setForecast(null);
-              }}
-            >
-              ↶
-            </button>
-            <span className="clock">
-              {time(start + elapsed)} <small>UTC</small>
-            </span>
-            <label className="scrub-label">
-              <span className="sr-only">Replay time</span>
-              <input
-                type="range"
-                min="0"
-                max={duration || 1}
-                step="0.1"
-                value={elapsed}
-                onChange={(e) => {
-                  setElapsed(Number(e.target.value));
-                  setForecast(null);
-                }}
-              />
-            </label>
-            <select
-              aria-label="Playback speed"
-              value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value))}
-            >
-              {[1, 2, 4, 8].map((x) => (
-                <option key={x} value={x}>
-                  {x}× speed
-                </option>
-              ))}
-            </select>
-            <button
-              className="jump-button"
-              onClick={() => {
-                setElapsed(Math.max(0, Date.parse('2026-11-01T17:48:20Z') / 1000 - start));
-                setForecast(null);
-              }}
-            >
-              Jump to descent →
-            </button>
-          </div>
-          <div className="timeline-labels">
-            <span>{time(start)} · replay begins</span>
-            <span>{time(end)} · last received observation</span>
-          </div>
-        </section>
-      ) : (
-        <section className="panel live-list">
-          <div className="section-heading">
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={showAll}
-                onChange={(e) => setShowAll(e.target.checked)}
-              />
-              Show all aircraft
-            </label>
-          </div>
-          <p className="live-note">
-            {live?.lastSuccess ? `Updated ${time(live.lastSuccess)} UTC` : 'Connecting…'}
-          </p>
-          {live?.lastError && (
-            <p className="notice">Live updates are delayed. Retrying automatically.</p>
-          )}
-          <div className="aircraft-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Aircraft</th>
-                  <th>Type</th>
-                  <th>Altitude</th>
-                  <th>Vertical rate</th>
-                  <th>State</th>
+      <section className="panel live-list">
+        <div className="section-heading">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={showAll}
+              onChange={(e) => setShowAll(e.target.checked)}
+            />
+            Show all aircraft
+          </label>
+        </div>
+        <p className="live-note">
+          {live?.lastSuccess ? `Updated ${time(live.lastSuccess)} UTC` : 'Connecting…'}
+        </p>
+        {live?.lastError && (
+          <p className="notice">Live updates are delayed. Retrying automatically.</p>
+        )}
+        <div className="aircraft-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Aircraft</th>
+                <th>Type</th>
+                <th>Altitude</th>
+                <th>Vertical rate</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ranked.map((a) => (
+                <tr
+                  key={a.observation.icao}
+                  className={p?.icao === a.observation.icao ? 'selected' : ''}
+                >
+                  <td>
+                    <button onClick={() => select(a.observation.icao)}>
+                      {a.observation.registration ?? a.observation.icao}
+                    </button>
+                  </td>
+                  <td>{a.observation.aircraftType ?? 'Unknown'}</td>
+                  <td>{fmt(a.observation.baroFt)} ft</td>
+                  <td>{fmt(a.analysis.rateFpm)} ft/min</td>
+                  <td>
+                    {now - a.observation.time > 30
+                      ? 'Telemetry stale'
+                      : labels[displayState(a.analysis)]}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {ranked.map((a) => (
-                  <tr
-                    key={a.observation.icao}
-                    className={p?.icao === a.observation.icao ? 'selected' : ''}
-                  >
-                    <td>
-                      <button onClick={() => select(a.observation.icao)}>
-                        {a.observation.registration ?? a.observation.icao}
-                      </button>
-                    </td>
-                    <td>{a.observation.aircraftType ?? 'Unknown'}</td>
-                    <td>{fmt(a.observation.baroFt)} ft</td>
-                    <td>{fmt(a.analysis.rateFpm)} ft/min</td>
-                    <td>
-                      {now - a.observation.time > 30
-                        ? 'Telemetry stale'
-                        : labels[displayState(a.analysis)]}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!candidates.length && (
-              <p className="empty">
-                No matching aircraft. Show all aircraft or wait for an update.
-              </p>
-            )}
-          </div>
-        </section>
-      )}
+              ))}
+            </tbody>
+          </table>
+          {!candidates.length && (
+            <p className="empty">No matching aircraft. Show all aircraft or wait for an update.</p>
+          )}
+        </div>
+      </section>
       <section className="panel altitude-panel">
         <div className="section-heading">
           <span className="muted">Altitude · feet</span>
@@ -526,9 +375,9 @@ export default function Home() {
         </div>
         <AltitudeChart
           points={history}
-          cursor={mode === 'replay' ? start + elapsed : (p?.time ?? now)}
-          start={mode === 'replay' ? start : (p?.time ?? now) - 300}
-          end={mode === 'replay' ? end : (p?.time ?? now)}
+          cursor={p?.time ?? now}
+          start={(p?.time ?? now) - 300}
+          end={p?.time ?? now}
         />
       </section>
       <div className="data-source-note">
@@ -540,9 +389,9 @@ export default function Home() {
             ))}
           </ul>
           <p>
-            Replay uses recorded observations and stops at the last update, not an assumed impact.
-            Some aircraft and fields may be missing or stale. Flight type and expected destination
-            are not always known. Unusual movement is not a confirmed emergency.
+            Positions come from current public telemetry. Some aircraft and fields may be missing or
+            stale. Flight type and expected destination are not always known. Unusual movement is
+            not a confirmed emergency.
           </p>
           <p>
             Ground estimates assume constant motion. The shaded line shows ±20% descent-rate

@@ -1,8 +1,8 @@
 # Flight Observatory — Aircraft Anomaly Detection MVP
 
-An Australia-first experiment in detecting extreme aircraft descents from public telemetry. A conventional Node service collects observations and evaluates explainable rules; a minimal web interface shows live tracks and an authentic historical Learjet 60 replay. No AI agent or LLM is needed in the current data path.
+A live aircraft monitoring experiment in detecting extreme aircraft descents from public telemetry. A conventional Node service collects observations and evaluates explainable rules; a minimal web interface shows live tracks across Australia, New Zealand and Southeast Asia. Historical Learjet telemetry is retained only for offline detector validation. No AI agent or LLM is needed in the current data path.
 
-**Status:** the interface and recorded replay are deployed at [aircraft-anomaly-detection.vercel.app](https://aircraft-anomaly-detection.vercel.app). The private source repository is [therealjosemaria/AircraftAnomalyDetection](https://github.com/therealjosemaria/AircraftAnomalyDetection). The Vercel live endpoint fetches real Sydney-region positions while the view is open; the browser accumulates successive observations for analysis. Browser-closed monitoring and ground estimates still require the separate collector/terrain API. This is not a validated crash-warning system.
+**Status:** the live interface is deployed at [aircraft-anomaly-detection.vercel.app](https://aircraft-anomaly-detection.vercel.app). The private source repository is [therealjosemaria/AircraftAnomalyDetection](https://github.com/therealjosemaria/AircraftAnomalyDetection). The Vercel live endpoint fetches real aircraft positions across Australia, New Zealand and Southeast Asia while the view is open; the browser accumulates successive observations for analysis. Browser-closed monitoring and ground estimates still require the separate collector/terrain API. This is not a validated crash-warning system.
 
 ## Objective and boundary
 
@@ -84,3 +84,9 @@ The final observation is 17:49:32.750 UTC. **It is not a verified impact timesta
 ## Data attribution
 
 ADSB.lol telemetry/archive: [ODbL 1.0](https://www.adsb.lol/docs/open-data/api/). The bundled archive remains subject to that license, independently of this private application's source. SRTM terrain is obtained through [Open Topo Data](https://www.opentopodata.org/). The NGA EGM96 geoid grid, distributed by [PROJ-data](https://github.com/OSGeo/PROJ-data/blob/master/us_nga/us_nga_README.txt), is public domain. Map data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See [full provenance](docs/DATA_SOURCES.md).
+
+## Live-only regional expansion
+
+The owner removed replay from the product. The site opens directly into live monitoring; no historical trace is fetched by the interface. Historical fixtures remain available to offline numerical validation only. Coverage now uses geographic envelopes spanning Australia, New Zealand (including the Chatham longitude range) and Southeast Asia, including adjacent waters. These are regional envelopes, not political boundary polygons or a claim of complete reception.
+
+A single ADSB.lol batch type query requests the existing GA/business-jet allowlist globally, then filters observations geographically. The provider's official source documents `find_type` and the geographic endpoint's 250 NM cap: https://github.com/adsblol/api/blob/main/src/adsb_api/utils/api_v2.py. A read-only trial returned 1,884 global type matches and three regional matches; those are actual available records at that moment, not the total aircraft population. Missing transponders, receivers or type metadata can exclude aircraft. No commercial-airline scope expansion was inferred.

@@ -1,4 +1,5 @@
 import { analyze, classify, normalizeLive } from '../../../lib/telemetry';
+import { LIVE_SOURCE, inCoverage } from '../../../lib/coverage';
 
 export const runtime = 'nodejs';
 export const maxDuration = 20;
@@ -18,7 +19,7 @@ export async function GET() {
       });
     }
     // Shared Next data cache reduces repeated upstream queries across visitors.
-    const response = await fetch('https://api.adsb.lol/v2/point/-33.95/151.18/100', {
+    const response = await fetch(LIVE_SOURCE, {
       next: { revalidate: 10 },
       signal: AbortSignal.timeout(12000),
     });
@@ -28,7 +29,7 @@ export async function GET() {
         { status: 503, headers: { 'Retry-After': response.headers.get('Retry-After') ?? '30' } },
       );
     const clock = Date.now() / 1000;
-    const observations = normalizeLive(await response.json(), clock);
+    const observations = normalizeLive(await response.json(), clock).filter(inCoverage);
     return Response.json(
       {
         aircraft: observations.map((observation) => ({
@@ -42,7 +43,7 @@ export async function GET() {
         lastError: null,
         polls: null,
         interval: 10,
-        region: { lat: -33.95, lon: 151.18, radius: 100 },
+        region: { name: 'Australia, New Zealand and Southeast Asia' },
         provider: 'ADSB.lol',
         collectionMode: 'viewer-session',
       },

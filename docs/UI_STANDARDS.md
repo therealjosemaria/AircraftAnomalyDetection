@@ -12,3 +12,7 @@ The owner explicitly prefers Uber and GUMWHEEL's simple, intuitive interfaces. T
 This is an analysis tool. Its visible anomaly state must not claim a confirmed crash or emergency. A forecast is an estimate; visual brevity does not justify hiding which data is live versus replayed or fabricating precision.
 
 The owner also explicitly requested no prototype/draft/research branding on the site. Keep implementation status and validation limitations in project documentation; keep the working screen focused on flight data. Short estimate labels and the optional data disclosure preserve interpretation without a draft banner.
+
+## Current live-only scope
+
+The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits the combined region. Hosted session-history and terrain/backend limitations otherwise remain unchanged.

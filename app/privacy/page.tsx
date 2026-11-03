@@ -11,8 +11,8 @@ export default function Privacy() {
           Records can include an aircraft identifier, registration, position, altitude, speed and
           time. Live viewing history stays in browser memory and resets on reload. When continuous
           collection is enabled, collected observations and detection records are kept for seven
-          days. The bundled historical flight record is retained for replay, and cached terrain data
-          is retained for reuse.
+          days. The bundled historical flight record is retained for offline validation, and cached
+          terrain data is retained for reuse.
         </p>
         <h2>Your visit</h2>
         <p>

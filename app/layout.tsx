@@ -4,7 +4,7 @@ import './globals.css';
 import { SiteNav, SiteFooter } from '../components/SiteNav';
 export const metadata: Metadata = {
   title: 'Flight Observatory',
-  description: 'Live aircraft telemetry and an evidence-based Learjet 60 descent replay.',
+  description: 'Live aircraft telemetry across Australia, New Zealand and Southeast Asia.',
   robots: { index: false, follow: false },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

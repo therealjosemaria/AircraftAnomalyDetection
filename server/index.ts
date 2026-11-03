@@ -14,6 +14,7 @@ import {
 } from '../lib/telemetry';
 import { estimate } from './terrain';
 import { publicRequest } from './http';
+import { LIVE_SOURCE, inCoverage } from '../lib/coverage';
 
 if (fs.existsSync('.env')) process.loadEnvFile('.env');
 fs.mkdirSync('data/runtime', { recursive: true });
@@ -86,10 +87,7 @@ const numeric = (name: string, fallback: number, min: number, max: number) => {
   if (!Number.isFinite(n) || n < min || n > max) throw new Error(`Invalid ${name}`);
   return n;
 };
-const interval = numeric('AIRCRAFT_POLL_SECONDS', 10, 5, 300),
-  lat = numeric('AIRCRAFT_LAT', -33.95, -90, 90),
-  lon = numeric('AIRCRAFT_LON', 151.18, -180, 180),
-  radius = numeric('AIRCRAFT_RADIUS_NM', 100, 1, 250);
+const interval = numeric('AIRCRAFT_POLL_SECONDS', 10, 5, 300);
 let lastSuccess: number | null = null,
   lastError: string | null = null,
   failures = 0,
@@ -100,12 +98,12 @@ async function poll() {
   if (stopping) return;
   let wait = interval;
   try {
-    const response = await publicRequest(`https://api.adsb.lol/v2/point/${lat}/${lon}/${radius}`);
+    const response = await publicRequest(LIVE_SOURCE);
     if (!response.ok) {
       wait = Math.max(interval, Number(response.headers.get('Retry-After')) || 60);
       throw new Error(`Telemetry provider HTTP ${response.status}`);
     }
-    const points = normalizeLive(await response.json());
+    const points = normalizeLive(await response.json()).filter(inCoverage);
     persist(points);
     lastSuccess = Date.now() / 1000;
     lastError = null;
@@ -152,7 +150,7 @@ const server = http.createServer(async (req, res) => {
         lastError,
         polls,
         interval,
-        region: { lat, lon, radius },
+        region: { name: 'Australia, New Zealand and Southeast Asia' },
         clock,
         provider: 'ADSB.lol',
       });

@@ -38,3 +38,7 @@ Do not describe the hypothesis as proven until the remaining gates have been mea
 ### Vercel viewing mode
 
 The published Live view can obtain current positions through a stateless Vercel endpoint and accumulate real history in browser memory. It does not run an always-on collection loop when nobody is viewing. The standalone collector retains the original background-monitoring behavior. This distinction is part of the deployment boundary, not a change to the detection policy.
+
+## Current live-only scope
+
+The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits the combined region. Hosted session-history and terrain/backend limitations otherwise remain unchanged.

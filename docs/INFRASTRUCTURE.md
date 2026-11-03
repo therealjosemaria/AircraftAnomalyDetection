@@ -80,3 +80,7 @@ The initial frontend-only release left Live pointing to an unreachable loopback 
 The browser polls every ten seconds after request completion and merges genuine source-timestamped observations in memory. Duplicate cached samples do not add evidence; stale aircraft are labelled and expire after ten minutes. Reloading starts a fresh session. This fixes the hosted live demonstration without claiming browser-closed collection or durable Vercel history. The independent persistent Node collector remains available for that purpose.
 
 All observed aircraft appear as map context, with the candidate filter still controlling the default list. Selecting an aircraft outside that filter explicitly enables Show all aircraft so it can be inspected. No aircraft positions are simulated. Terrain projection remains dependent on the separate API.
+
+## Current live-only scope
+
+The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits the combined region. Hosted session-history and terrain/backend limitations otherwise remain unchanged.

@@ -11,8 +11,8 @@ export default function HowItWorks() {
           </span>
           <h2>Watch a flight</h2>
           <p>
-            Choose Live for aircraft around Sydney, or Replay to follow the recorded Learjet 60
-            flight. Select an aircraft to see its path and readings.
+            Select an aircraft across Australia, New Zealand or Southeast Asia to see its live path
+            and readings.
           </p>
         </article>
         <article className="info-card">
@@ -37,8 +37,7 @@ export default function HowItWorks() {
         </article>
       </div>
       <p className="info-note">
-        A flagged anomaly is a change worth reviewing, not a confirmed emergency. Replay ends at the
-        last received update.
+        A flagged anomaly is a change worth reviewing, not a confirmed emergency.
       </p>
     </main>
   );
