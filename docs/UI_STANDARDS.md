@@ -16,3 +16,9 @@ The owner also explicitly requested no prototype/draft/research branding on the 
 ## Current live-only scope
 
 The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits the combined region. Hosted session-history and terrain/backend limitations otherwise remain unchanged.
+
+## Aircraft selection and starting view
+
+Start the map over mainland Australia and Tasmania on desktop and mobile. Use a plane silhouette for every available aircraft, oriented by reported track when present. Keep the user's pan/zoom through live refreshes. Selection shows the observed track and, only when matched departure/destination airports have usable reference coordinates, a dashed approximate airport-to-airport route with compact airport codes. The dashed route is geographic context, not a filed flight plan or anomaly baseline. Do not invent airport endpoints for unknown routes.
+
+The redundant “Show all aircraft” checkbox was removed: upstream ingestion already limited the delivered population, so it could not reveal additional aircraft. The list now displays every aircraft actually delivered by the feed; this does not broaden source coverage or claim every Australian flight is available.

@@ -36,3 +36,7 @@ No exact impact location, precise impact timestamp, certified terrain model, air
 The ADSB.lol database is [ODbL 1.0](https://www.adsb.lol/docs/open-data/api/). Preserve its attribution and applicable license obligations when redistributing derived/public databases. A private source repository does not change the dataset's license. OpenStreetMap attribution remains visible on the map. This project does not assert ownership over upstream telemetry, terrain, geoid grids or provider video.
 
 Run `npm run validate:replay` to regenerate the replay result from the committed record. File hashes and retrieval URLs are in [provenance.json](validation/provenance.json). The exact network response can change if an upstream provider updates its historical data, so preserve the committed original when comparing results.
+
+## Airport positions for route context
+
+`data/reference/airport-locations.json` is derived from the same authentic OurAirports CSV whose SHA-256 and original retrieval time are recorded in `airport-provenance.json`. It retains unambiguous non-closed-airport IATA/ICAO coordinate lookups, rounded to five decimals. Rebuild with `python3 scripts/build-airport-countries.py /path/to/airports.csv`; the existing country table is unchanged. Data is [public domain](https://ourairports.com/data/). The reference coordinates remain server-side; only matched endpoint coordinates enter the live response. Great-circle points are a visual approximation between those airports and never enter observation history or historical validation.

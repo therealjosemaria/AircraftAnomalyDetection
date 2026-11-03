@@ -1,8 +1,21 @@
 import countries from '../data/reference/airport-countries.json';
+import locations from '../data/reference/airport-locations.json';
 import type { Observation } from './telemetry';
 
 export type RouteProvider = 'aviationstack';
-export type Airport = { iata: string | null; icao: string | null; country: string | null };
+export type Airport = {
+  iata: string | null;
+  icao: string | null;
+  country: string | null;
+  location?: { lat: number; lon: number } | null;
+};
+function withLocation(value: Airport | null): Airport | null {
+  if (!value) return null;
+  const coords =
+    (locations as Record<string, number[]>)[`iata:${value.iata}`] ??
+    (locations as Record<string, number[]>)[`icao:${value.icao}`];
+  return { ...value, location: coords ? { lat: coords[0], lon: coords[1] } : null };
+}
 export type RouteRecord = {
   provider: RouteProvider;
   fetchedAt: number;
@@ -144,8 +157,8 @@ export function resolveRoute(
     arr = combine(evidence.map((r) => r.arrival));
   if (dep.conflict || arr.conflict)
     return { status: 'conflict', australia: 'unknown', departure: null, arrival: null, evidence };
-  const departure = dep.airport,
-    arrival = arr.airport;
+  const departure = withLocation(dep.airport),
+    arrival = withLocation(arr.airport);
   const australia =
     departure?.country === 'AU' || arrival?.country === 'AU'
       ? 'include'

@@ -103,7 +103,6 @@ export default function Home() {
   const [error, setError] = useState('');
   const [live, setLive] = useState<Live | null>(null);
   const [selected, setSelected] = useState(''),
-    [showAll, setShowAll] = useState(false),
     [now, setNow] = useState(0);
   const [forecast, setForecast] = useState<Forecast | null>(null),
     [estimating, setEstimating] = useState(false);
@@ -141,14 +140,9 @@ export default function Home() {
       clearTimeout(timer);
     };
   }, []);
-  const candidates = useMemo(
-    () =>
-      live?.aircraft.filter((a) => showAll || !a.classification.startsWith('Unclassified')) ?? [],
-    [live, showAll],
-  );
   const ranked = useMemo(
     () =>
-      [...candidates].sort((a, b) => {
+      [...(live?.aircraft ?? [])].sort((a, b) => {
         const rank = { severe: 0, watch: 1, context: 2, normal: 3, collecting: 4, stale: 5 };
         return (
           rank[displayState(a.analysis)] - rank[displayState(b.analysis)] ||
@@ -157,23 +151,24 @@ export default function Home() {
           )
         );
       }),
-    [candidates],
+    [live?.aircraft],
   );
   const liveSelected = ranked.find((a) => a.observation.icao === selected) ?? ranked[0];
   const history = liveSelected?.history ?? [];
   const p = history.at(-1),
     clock = now;
-  const analysis = useMemo(() => analyze(history, clock), [history, clock]);
-  const select = useCallback(
-    (icao: string) => {
-      if (!candidates.some((a) => a.observation.icao === icao)) setShowAll(true);
-      setSelected(icao);
-      setForecast(null);
-      setEstimating(false);
-      requestId.current++;
-    },
-    [candidates],
+  const historyCutoff = Math.floor(clock / 10) * 10 - 300;
+  const mapHistory = useMemo(
+    () => history.filter((point) => point.time >= historyCutoff),
+    [history, historyCutoff],
   );
+  const analysis = useMemo(() => analyze(history, clock), [history, clock]);
+  const select = useCallback((icao: string) => {
+    setSelected(icao);
+    setForecast(null);
+    setEstimating(false);
+    requestId.current++;
+  }, []);
   const validForecast =
     analysis.state !== 'stale' && p
       ? ([forecast, liveSelected?.forecast].find(
@@ -215,23 +210,32 @@ export default function Home() {
       <section className="workspace">
         <div className="map-panel">
           <div className="panel-toolbar">
-            <span>Australia · New Zealand · Southeast Asia</span>
+            <span>Live</span>
             <span className="map-date">{live?.aircraft.length ?? 0} aircraft</span>
           </div>
           <FlightMap
-            history={history.filter((x) => x.time >= clock - 300)}
+            history={mapHistory}
             aircraft={live?.aircraft ?? []}
             selected={p?.icao ?? ''}
             onSelect={select}
             forecast={validForecast}
             state={displayState(analysis)}
+            route={selected ? liveSelected?.route : undefined}
+            focusId={selected}
           />
         </div>
         <aside className="detail-panel">
           <div className="aircraft-heading">
             <div>
               <h2>{currentId}</h2>
-              <p>{p?.aircraftType === 'LJ60' ? 'Learjet 60' : (p?.aircraftType ?? '—')} </p>
+              <p>{p?.aircraftType === 'LJ60' ? 'Learjet 60' : (p?.aircraftType ?? '—')}</p>
+              {selected && (
+                <p className="route-summary" title="Approximate airport-to-airport route">
+                  {liveSelected?.route?.departure && liveSelected.route.arrival
+                    ? `${liveSelected.route.departure.iata ?? liveSelected.route.departure.icao ?? '—'} → ${liveSelected.route.arrival.iata ?? liveSelected.route.arrival.icao ?? '—'}`
+                    : 'Route unavailable'}
+                </p>
+              )}
             </div>
             <span className="plane-glyph" aria-hidden="true">
               ✈
@@ -304,16 +308,6 @@ export default function Home() {
         </aside>
       </section>
       <section className="panel live-list">
-        <div className="section-heading">
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={showAll}
-              onChange={(e) => setShowAll(e.target.checked)}
-            />
-            Show all aircraft
-          </label>
-        </div>
         <p className="live-note">
           {live?.lastSuccess ? `Updated ${time(live.lastSuccess)} UTC` : 'Connecting…'}
         </p>
@@ -354,9 +348,7 @@ export default function Home() {
               ))}
             </tbody>
           </table>
-          {!candidates.length && (
-            <p className="empty">No matching aircraft. Show all aircraft or wait for an update.</p>
-          )}
+          {!ranked.length && <p className="empty">Waiting for aircraft…</p>}
         </div>
       </section>
       <section className="panel altitude-panel">
@@ -394,9 +386,10 @@ export default function Home() {
             not a confirmed emergency.
           </p>
           <p>
-            Ground estimates assume constant motion. The shaded line shows ±20% descent-rate
-            sensitivity, not the probability of impact. GPS is corrected to the terrain datum;
-            reported altitude can freeze during a descent.
+            Dashed airport-to-airport routes show approximate geographic context, not a filed flight
+            plan. Solid lines show observed tracks. Ground estimates assume constant motion. The
+            shaded line shows ±20% descent-rate sensitivity, not the probability of impact. GPS is
+            corrected to the terrain datum; reported altitude can freeze during a descent.
           </p>
           <div>
             <a

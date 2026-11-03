@@ -1033,3 +1033,41 @@ footer {
     align-items: center;
   }
 }
+
+.aircraft-marker {
+  background: none;
+  border: 0;
+}
+.aircraft-marker span {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px #11182735);
+}
+.aircraft-marker svg {
+  width: 27px;
+  height: 29px;
+}
+.aircraft-marker.is-selected svg {
+  width: 34px;
+  height: 36px;
+}
+.airport-code {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 7px;
+}
+.aircraft-heading .route-summary {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 10px;
+}
+.aircraft-heading p {
+  margin: 0;
+  font-size: 12px;
+}

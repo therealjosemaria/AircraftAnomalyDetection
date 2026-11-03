@@ -5,3 +5,5 @@ data/runtime
 public/data
 package-lock.json
 next-env.d.ts
+
+data/reference/airport-locations.json
