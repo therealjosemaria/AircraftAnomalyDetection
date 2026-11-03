@@ -1,0 +1,2 @@
+# Preserve the authentic provider response byte-for-byte, including its source spacing.
+public/data/learjet-2026-11-01.json -whitespace

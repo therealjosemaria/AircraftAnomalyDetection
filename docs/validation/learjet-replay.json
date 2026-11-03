@@ -1,0 +1,47 @@
+{
+  "case": "ERA27MA026",
+  "registration": "N722BD",
+  "icao": "a9ab17",
+  "aircraftType": "LJ60",
+  "policy": {
+    "version": "prototype-1",
+    "windowSeconds": 35,
+    "maxGapSeconds": 25,
+    "watchFpm": -3000,
+    "severeFpm": -6000,
+    "persistenceSeconds": 3,
+    "horizontalWindowSeconds": 240,
+    "horizontalMinimumSeconds": 180
+  },
+  "observations": 1028,
+  "archiveSha256": "4ebab6b9897e4feefa69dcacd0065c1d353cac675f3d4da3541416cf0747dd95",
+  "lastObservation": "2026-11-01T17:49:32.750Z",
+  "results": [
+    {
+      "sampling": "native archive cadence",
+      "firstSevere": "2026-11-01T17:48:38.310Z",
+      "secondsBeforeLastObservation": 54.44
+    },
+    {
+      "sampling": "first available observation at least 5s after previous",
+      "firstSevere": "2026-11-01T17:48:41.210Z",
+      "secondsBeforeLastObservation": 51.54
+    },
+    {
+      "sampling": "first available observation at least 10s after previous",
+      "firstSevere": "2026-11-01T17:48:54.600Z",
+      "secondsBeforeLastObservation": 38.15
+    },
+    {
+      "sampling": "first available observation at least 20s after previous",
+      "firstSevere": null,
+      "secondsBeforeLastObservation": null
+    },
+    {
+      "sampling": "first available observation at least 30s after previous",
+      "firstSevere": null,
+      "secondsBeforeLastObservation": null
+    }
+  ],
+  "interpretation": "Causal replay over provider timestamps, not a measured online detection latency. Lead intervals end at the last observation, not verified impact. Archive compression, provider latency, altitude staleness and polling phase limit inference. Thresholds are illustrative and not calibrated on a normal-flight corpus."
+}

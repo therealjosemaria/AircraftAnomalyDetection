@@ -1,0 +1,36 @@
+# MVP objective and acceptance criteria
+
+## Product hypothesis
+
+Public aircraft telemetry can reveal certain extreme descent trajectories before the last tracking observation, without an AI agent, news reports or pilot-declared emergency being required as detector inputs. The experiment does not assume every aircraft is visible or every accident detectable.
+
+## Initial population
+
+Australia, beginning with one 100 NM region centered near Sydney. Include fixed-wing general aviation and business jets, including private charter candidates; exclude scheduled airline operations as far as reliable metadata permits. The implemented starter ICAO-type allowlist is an approximation, labelled as **candidates** in the UI. A type such as C208 can also operate scheduled services. Unknown types remain visible through an explicit coverage-inspection toggle. Aircraft type, registration prefix, callsign or emitter size alone cannot reliably establish private operation.
+
+## Current behavior
+
+1. A single collector samples a provider by geography and stores successive airborne observations. Polling does not scale with browser count or aircraft count.
+2. Altitude samples use their source-position timestamp proxy, not HTTP arrival spacing. At least three samples spanning two seconds are needed for regression; 35 seconds of evidence are considered. A gap over 25 seconds resets the window. Live providers do not expose an independent altitude age, which remains a material uncertainty.
+3. Pressure-altitude regression estimates vertical speed. Below −3,000 ft/min enters Watch. Below −6,000 ft/min with at least three seconds of severe regression evidence enters Severe; transmitted vertical rate must corroborate when present. Missing transmitted vertical rate does not prevent classification. These fixed thresholds are demonstrator policy, not aircraft-specific safe limits.
+4. A position older than 30 seconds suspends classification. Duplicate/out-of-order timestamps do not add evidence. Repeated pressure altitude with an extreme transmitted descent is identified as potentially frozen; a saturated vertical-rate field is also called out.
+5. Position/progress anomalies are separate from descent severity. With at least 180 seconds of contiguous fresh observations in a 240-second window, flag movement confined within 200 m of the first point, or a travelled path over 5 km with net displacement under 3 km and under 25% of the travelled distance. These checks work without altitude. A turn alone is not sufficient, and a loiter flag is not a crash conclusion. Expected-route and arrival-delay comparisons additionally require a journey baseline; that enrichment is not yet integrated.
+
+   Acceleration is calculated as change in successive regression estimates. It is not an independently calibrated trigger.
+
+6. For a descending selected aircraft, terrain forecasts need GNSS height, geoid correction, ground speed/track and a usable slope. Sample SRTM90 along a constant-speed/track ray at five-second intervals through 150 seconds. Interpolate the first ground crossing; also evaluate ±20% descent rate. Suppress estimates without a crossing or valid inputs. The resulting corridor is sensitivity to assumptions, not a confidence interval, debris footprint or physical breakup model.
+7. Severe in-scope live trajectories are eligible for a background forecast, at most one in flight and no more frequently than every 30 seconds per aircraft. The UI discards forecasts more than 15 observation-seconds from the displayed measurement. Manual estimates are available for descending selected/replayed aircraft. Forecasts are not notifications.
+
+The estimate deliberately corrects GNSS ellipsoidal height with EGM96 before comparing with SRTM mean-sea-level terrain. Pressure altitude is never directly subtracted from terrain. The vertical slope still comes from pressure altitude and may differ from true vertical motion during extreme pressure changes. Quantified uncertainty remains future work.
+
+## Success measures
+
+| Criterion                                 | Current evidence                                                                                   | Remaining gate                                                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Continuously collect public real aircraft | Regional requests and repeated Node collector polls succeeded; SQLite stores accepted observations | Multi-hour/day endurance, geographic and altitude coverage benchmark                                                             |
+| Identify extreme descents                 | Authentic N722BD causal replay crosses Severe before final tracking observation                    | Held-out incidents, provider delivery latency, missing samples and polling-phase simulations                                     |
+| Distinguish routine behavior              | Synthetic routine descent, level turn, glitch and gap controls pass                                | Real normal-flight corpus including landing, training, go-arounds and emergency descents; false positives per 1,000 flight-hours |
+| Estimate time/ground intersection         | Datum-corrected terrain calculation exercised through UI                                           | Quantified errors, terrain sampling resolution, rapidly changing motion and held-out ground-intersection comparison              |
+| Explain behavior through minimal UI       | Desktop/mobile map, replay, chart, selection, states and forecast exercised                        | Owner usability review and operational deployment                                                                                |
+
+Do not describe the hypothesis as proven until the remaining gates have been measured. Do not label an aircraft as crashed from a descent flag or a disappearance from reception.

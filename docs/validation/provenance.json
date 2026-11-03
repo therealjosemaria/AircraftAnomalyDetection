@@ -1,0 +1,26 @@
+{
+  "retrieved_on": "2026-11-03",
+  "inputs": [
+    {
+      "path": "data/research/learjet-2026-11-01.original.json.gz",
+      "url": "https://globe.adsb.lol/globe_history/2026/11/01/traces/17/trace_full_a9ab17.json",
+      "license": "ODbL-1.0",
+      "bytes": 26333,
+      "sha256": "4ebab6b9897e4feefa69dcacd0065c1d353cac675f3d4da3541416cf0747dd95"
+    },
+    {
+      "path": "public/data/learjet-2026-11-01.json",
+      "url": "https://globe.adsb.lol/globe_history/2026/11/01/traces/17/trace_full_a9ab17.json",
+      "license": "ODbL-1.0; gzip-decoded source",
+      "bytes": 162659,
+      "sha256": "f8b3dc4fc6a2f5f5409e766aaaa70df448712fcb1c91aa2ca0534aee8bfbde58"
+    },
+    {
+      "path": "data/research/egm96_15.tif",
+      "url": "https://cdn.proj.org/us_nga_egm96_15.tif",
+      "license": "Public domain / NGA via PROJ-data",
+      "bytes": 2710815,
+      "sha256": "db493027562c9b004d7220fa881f5603adada4e1c5029b933fa7de4547b0e78d"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+node_modules
+.next
+data/research
+data/runtime
+public/data
+package-lock.json
+next-env.d.ts

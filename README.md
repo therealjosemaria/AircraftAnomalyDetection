@@ -1,0 +1,86 @@
+# Flight Observatory — Aircraft Anomaly Detection MVP
+
+An Australia-first experiment in detecting extreme aircraft descents from public telemetry. A conventional Node service collects observations and evaluates explainable rules; a minimal web interface shows live tracks and an authentic historical Learjet 60 replay. No AI agent or LLM is needed in the current data path.
+
+**Status:** working local prototype, not a validated crash-warning system. The private source repository is [therealjosemaria/AircraftAnomalyDetection](https://github.com/therealjosemaria/AircraftAnomalyDetection). No production deployment has been performed.
+
+## Objective and boundary
+
+Demonstrate continuous telemetry ingestion, descent-rate analysis, visible anomaly states, conditional time-to-terrain estimates and a projected ground intersection. Start around Sydney (100 nautical mile radius) with fixed-wing general aviation and business-jet **candidates**. Australia-wide coverage and verified private-flight classification are not claimed.
+
+No messaging, push/email notifications, emergency-service integrations, news monitoring, agent subscriptions, user accounts or billing are implemented. Agent access and anomaly subscriptions are future objectives only.
+
+## Implemented achievements
+
+- Reviewed GUMWHEEL's source in `therealjosemaria/cocowheel-webapp`, including its package manifest, contributor rules, UI standards, design tokens and deployment guide. Reused its Next.js/React/TypeScript/Leaflet/separate-Node/SQLite structure, with distinct application services and data. Updated Next.js to the patched 16.4.4 release rather than copying its older version.
+- Connected to ADSB.lol's public geographic API. An initial request returned 22 aircraft within 100 NM of Sydney before airborne/quality/scope filtering. Subsequent collector polls succeeded; this is access evidence, not a coverage benchmark.
+- Added a browser-independent collector with request timeouts, backoff, source-time normalization, deduplication, a rolling history, SQLite persistence and seven-day record retention. Detection runs on every accepted observation; state changes are stored locally.
+- Added pressure-altitude regression, vertical-rate corroboration where available, persistence requirements and stale-position suspension. Normal descents and turns are covered by synthetic control tests.
+- Added separate position/progress flags for sustained low movement and loitering, including when altitude is unavailable. Expected-route and arrival-delay checks remain dependent on destination/timing enrichment.
+- Obtained an authentic ADSB.lol archive for N722BD / A9AB17 / LJ60, containing 1,028 observations on 1 November 2026. Preserved the downloaded gzip and its SHA-256.
+- Built responsive live/replay views with a map, aircraft selection, separate pressure/GNSS altitude lines, playback speed, scrubber and explainable states.
+- Kept the interface visual: a map, compact information cells, action buttons, timeline and graph. Sources and limitations sit behind a small disclosure, without an introduction or explanatory panels.
+- Added shared Home / How it works navigation and Privacy / Terms pages, reviewed on mobile and desktop. The live/replay screen has no draft, research or prototype branding.
+- Added a terrain intersection calculation using SRTM90 terrain and an EGM96 geoid correction for GNSS height. Severe in-scope live trajectories are eligible for automatic forecasts; the selected trajectory can also be estimated on demand. Forecasts depend on available inputs and terrain-service capacity.
+- Recorded causal replay results and sampling sensitivity. These do not establish real-world warning lead time before impact.
+
+## Run locally
+
+Requires Node.js 22+, npm, curl and outbound HTTPS. Dependencies and the geoid grid are included or lockfile-pinned; no telemetry API key is currently needed.
+
+```bash
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Open the Local URL printed by Next.js (normally `http://127.0.0.1:3000`; another port is chosen if occupied). The Node API uses `127.0.0.1:5070`. `npm run dev` starts both processes; stopping it stops both. The collector keeps running while the browser is closed, as long as its process remains running.
+
+Historical replay works from the bundled record. Live monitoring needs the collector and internet access. Terrain estimates also need the elevation service unless every required sample is already cached. The target polling delay is ten seconds **after completion** of a request, plus up to one second jitter; actual observation cadence can be slower.
+
+Production-shaped local run, in separate terminals:
+
+```bash
+npm run build
+npm run start:api
+# In another terminal:
+npm start
+```
+
+The API and web server bind to loopback. Private GitHub visibility does not provide web authentication. External hosting/access is a separate deployment task; see [infrastructure](docs/INFRASTRUCTURE.md).
+
+## Verification
+
+```bash
+npm test
+npm run typecheck
+npm run validate:replay
+npm run format:check
+npm run build
+```
+
+See [verification evidence](docs/VERIFICATION.md) and the [machine-readable replay report](docs/validation/learjet-replay.json). A production build and desktop/mobile browser checks have been performed; deployment and long-duration coverage/false-positive evaluation remain outstanding.
+
+| Replay sampling                                  | First severe detection, UTC | Seconds before final observation |
+| ------------------------------------------------ | --------------------------- | -------------------------------: |
+| Native archive cadence                           | 17:48:38.310                |                            54.44 |
+| At least 5 seconds between retained observations | 17:48:41.210                |                            51.54 |
+| At least 10 seconds                              | 17:48:54.600                |                            38.15 |
+| At least 20 seconds                              | Not detected                |                                — |
+| At least 30 seconds                              | Not detected                |                                — |
+
+The final observation is 17:49:32.750 UTC. **It is not a verified impact timestamp.** Thinning selects the next actual archive observation after each spacing interval; it does not simulate all polling phases, network delay, losses or online availability. The thresholds were selected during development of this case and are not independently calibrated.
+
+## Documentation
+
+- [MVP requirements and acceptance criteria](docs/MVP.md)
+- [Infrastructure and operating behavior](docs/INFRASTRUCTURE.md)
+- [API links, access and limits](docs/API_ACCESS.md)
+- [Historical case and data provenance](docs/DATA_SOURCES.md)
+- [Verification and outstanding validation](docs/VERIFICATION.md)
+- [Future development objectives](docs/ROADMAP.md)
+- [UI conventions and owner preferences](docs/UI_STANDARDS.md)
+
+## Data attribution
+
+ADSB.lol telemetry/archive: [ODbL 1.0](https://www.adsb.lol/docs/open-data/api/). The bundled archive remains subject to that license, independently of this private application's source. SRTM terrain is obtained through [Open Topo Data](https://www.opentopodata.org/). The NGA EGM96 geoid grid, distributed by [PROJ-data](https://github.com/OSGeo/PROJ-data/blob/master/us_nga/us_nga_README.txt), is public domain. Map data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See [full provenance](docs/DATA_SOURCES.md).

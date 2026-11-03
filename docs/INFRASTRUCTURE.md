@@ -1,0 +1,70 @@
+# Infrastructure
+
+## Reference and implementation
+
+The reference is [GUMWHEEL / cocowheel-webapp](https://github.com/therealjosemaria/cocowheel-webapp), not a repository named Gumwheel. Its source confirmed Next.js, React, TypeScript, Leaflet, a separate Node API and SQLite on a persistent host. This project shares that structural approach with independent names, ports and storage. It does not modify or reuse GUMWHEEL's database, credentials, tunnel, processes or application features.
+
+```mermaid
+flowchart LR
+  ADSB[ADSB.lol regional API] --> COLLECT[Persistent Node collector]
+  COLLECT --> RULES[Normalize / history / descent rules]
+  RULES --> DB[(Local SQLite / WAL)]
+  RULES --> TERRAIN[SRTM90 + EGM96 projection]
+  TOPO[Open Topo Data] --> TERRAIN
+  TERRAIN --> API[Node read API / loopback 5070]
+  DB --> API
+  API --> PROXY[Next.js same-origin API proxy]
+  PROXY --> UI[React / Leaflet interface]
+  ARCHIVE[Bundled authentic ADSB.lol trace] --> UI
+  ARCHIVE --> REPLAY[Causal replay validation]
+```
+
+## Boundaries and layout
+
+| Path                       | Responsibility                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `app/`                     | Minimal UI and global visual tokens                                                                           |
+| `components/FlightMap.tsx` | Browser-only Leaflet map, markers, observed path and conditional projection                                   |
+| `lib/telemetry.ts`         | Shared normalization, sample handling, type candidates, replay decoder and deterministic policy               |
+| `server/index.ts`          | Independent collector, transactional persistence, background detection/forecast orchestration, read endpoints |
+| `server/terrain.ts`        | Terrain request budget/cache, geoid sampling and projected terrain intersection                               |
+| `server/http.ts`           | Bounded public HTTPS requests with status/header preservation                                                 |
+| `scripts/`                 | Combined development launcher and reproducible replay report                                                  |
+| `data/research/`           | Preserved historical gzip and public geoid grid                                                               |
+| `public/data/`             | Browser-readable original decoded trace                                                                       |
+| `data/runtime/`            | Ignored SQLite database, journal and terrain cache                                                            |
+| `tests/`                   | Numerical and data-quality controls                                                                           |
+| `docs/`                    | Objective, access, provenance, validation and roadmap                                                         |
+
+The frontend does not write SQLite. The Node API performs reads from the same connection used by the single writer. Duplicate API processes must not run against one deployment. Recovery loads the last ten minutes of observation history from SQLite; provider health only becomes current after a new successful poll. State-transition rows include the policy version and evidence.
+
+## Collection, failure behavior and storage
+
+- Default regional center `−33.95, 151.18`, radius `100 NM`. Configurable through `.env` or process environment. Node loads `.env` when present; explicit environment values retain precedence.
+- Target collection delay: ten seconds after request completion plus zero-to-one-second jitter. Configured minimum is five seconds. One request at a time; API request limits may require slower settings.
+- Curl HTTPS transport defaults to a 15-second maximum and bounded 5 MB response. Curl was needed because native Node HTTPS timed out on this host while curl succeeded. Set `AIRCRAFT_HTTP_TRANSPORT=fetch` where native Node HTTPS is supported; its timeout is 12 seconds.
+- Failures retain old observations with explicit stale states. Backoff doubles after successive failures up to 300 seconds and honors a larger numeric `Retry-After`. No quota-avoidance behavior, account rotation or higher-frequency fallback is implemented.
+- SQLite uses WAL and `(icao,time)` uniqueness. Observation and transition records older than seven days are deleted after successful polls. Terrain cache persists, rounded to four decimal coordinate places; this is a point cache, not a full terrain raster.
+- Terrain API calls are bounded to 31 samples and 950 attempts/day, persisted by UTC date. A single-process in-flight gate plus 1.1-second spacing prevents concurrent public elevation requests. Missing terrain suppresses the estimate. Multiple replicas would need a shared/distributed rate limiter.
+- Severe automatic forecasts are opportunistic, one at a time, with 30-second per-aircraft eligibility spacing. API ingestion continues while a forecast awaits terrain. Forecasts live in memory and are regenerated after restart; observation/elevation history is persistent.
+
+## Read endpoints
+
+| Endpoint                                          | Behavior                                                                                                                    |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                                 | Collector status, last-success time, last error and successful-poll count; JSON `status` may be degraded even with HTTP 200 |
+| `GET /api/live`                                   | Latest positions, rolling histories, current analysis, type candidates, available forecast, health and region               |
+| `GET /api/projection?icao=<hex>`                  | Selected live aircraft projection; stale data suppresses forecasting                                                        |
+| `GET /api/projection?mode=replay&index=<integer>` | Reconstructs history only through that original archive index, then estimates current trajectory                            |
+
+Only GET is accepted. Invalid identifiers/indices return 400, unknown aircraft return 404, unknown endpoints 404 and unavailable terrain 503 with a reason. These are local application endpoints, not an agent subscription API. No authentication is implemented, so keep both servers private/loopback until a deliberate access design is deployed.
+
+## Hosting and growth plan
+
+Current deployment: local development only. Keep the persistent collector on an always-on Node host with a persistent volume. A Raspberry Pi, small VM or long-running container can support an initial region; capacity is not yet benchmarked. The Next.js frontend may share that host or use separate hosting with a private connection to the API. Do not place the collector inside short-lived serverless page requests or minute-granularity cron jobs.
+
+Sites was evaluated for the requested UI workflow, but its Worker runtime cannot directly host this persistent Node/SQLite collector. The runnable source follows the user-requested GUMWHEEL stack instead; no Sites deployment was created.
+
+Scale in this order: measure source coverage and costs; improve classification; tune/validate the detector; obtain provider permission/capacity for more geography; add source adapters with provenance and deduplication; then migrate storage to partitioned Postgres/PostGIS and a shared limiter when measured volume warrants it. Multiple websites can repeat the same underlying broadcast: more HTTP responses are not automatically more independent or fresher evidence. Preserve original source timestamps and altitude references when merging.
+
+No public domain, infrastructure purchase, account creation or production process change was performed during this implementation.

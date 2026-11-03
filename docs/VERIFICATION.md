@@ -1,0 +1,43 @@
+# Verification record
+
+Work completed 3 November UTC / 4 November 2026 Australia/Sydney. Local workspace: AircraftAnomalyDetection. Public upstream telemetry only; GUMWHEEL was inspected read-only and was not modified. No production aviation service or user journey was changed.
+
+## Checks and evidence
+
+| Boundary                      | Evidence                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type safety                   | `npm run typecheck` passed.                                                                                                                                                                                                                                                                                                                                    |
+| Numeric/data-quality controls | `node --import tsx tests/telemetry.test.ts`: 16 tests passed, covering low movement, loitering, ordinary progress, routine descent, level turns, severe descent, optional reported rate, isolated altitude glitch, reception gaps, stale data, duplicate/out-of-order time, units, missing GNSS, geoid signs and the authentic replay. `npm test` also passed. |
+| Production build              | `npm run build` passed with Home, How it works, Privacy and Terms statically generated; API requests are proxied to the independent Node service.                                                                                                                                                                                                              |
+| Dependency audit              | `npm audit --omit=dev --json`: zero reported runtime vulnerabilities. Reference-app Next.js 16.1.0 was replaced with 16.4.4 following advisory review.                                                                                                                                                                                                         |
+| Formatting                    | `npm run format:check` passed.                                                                                                                                                                                                                                                                                                                                 |
+| Provider → collector          | Public regional request returned 22 aircraft before filtering. Repeated collector polls succeeded after fixing this host's HTTPS transport; native Node HTTPS timed out, while bounded curl requests worked.                                                                                                                                                   |
+| Collector → storage           | SQLite inspection during the run found 483 accepted observations for 9 distinct aircraft, 18 persisted detection-state transitions and 62 cached terrain samples. This is a short local run, not a coverage/endurance claim.                                                                                                                                   |
+| Replay → detector             | `npm run validate:replay` reproduces the committed report. First severe at 17:48:38.310 UTC; final observation at 17:49:32.750 UTC. No future observations enter an individual classification.                                                                                                                                                                 |
+| UI → terrain API → estimate   | Clicking Show estimated path produced a ground-time estimate and dashed map projection. At approximately 17:48:57 UTC the constant-motion model estimated 84 seconds. This illustrates model behavior, not accuracy: only about 35 seconds remain to the final tracking observation, and motion was accelerating/turning.                                      |
+| Playback                      | Play advanced the displayed replay clock from 17:48:57 to 17:48:59 UTC; pause, scrubbing and jump controls were exercised.                                                                                                                                                                                                                                     |
+| Live API → browser            | Live aircraft rendered after Show all aircraft was enabled, with selection updating the detail cells. The initial candidate filter sometimes has zero results late at night; it does not fabricate private aircraft.                                                                                                                                           |
+| Visual reference              | Inspected gumwheel.com in Chromium and its source design tokens. Applied white surfaces, navy text, restrained borders and controls, compact data cells, mobile layout and placeholder-first guidance for future inputs. Removed the introduction, explanatory blocks, redundant legends and draft/research/prototype branding from the site.                  |
+| Responsive pages              | Home, How it works, Privacy and Terms reviewed at 1440px desktop and 390px mobile. No horizontal document overflow was observed; map attribution remains visible. Navigation, readable graph, disclosure and selection controls were checked.                                                                                                                  |
+
+The first automated page-navigation check tried to scrub before the newly loaded archive was ready. The slider correctly still had its loading range; the test was corrected to wait for the archive duration before interacting. This was a check synchronization issue, not substituted flight data.
+
+## Retained artifacts
+
+- [Replay results](validation/learjet-replay.json)
+- [Research input hashes](validation/provenance.json)
+- Desktop and mobile screenshots in `docs/validation/` record the final visual review.
+
+Runtime SQLite and logs are deliberately ignored by Git. The historical fixture and geoid grid are committed with provenance so numeric checks remain reproducible without a live telemetry connection.
+
+## Limits still to validate
+
+- False positives on a real normal-flight corpus; holds, training, emergency descents and approaches can legitimately meet a broad anomaly definition.
+- End-to-end source delivery latency, long outages, altitude-field ages, repeated broadcasts, all polling phases, multiple incidents and coarse-cadence misses.
+- Australia-wide and low-altitude coverage, verified operating category, destinations/expected routes and expected arrival times.
+- Terrain-model error, acceleration/turning forecasts and uncertainty. The current result is conditional ground intersection, not a reliable impact footprint.
+- Automatic severe-forecast scheduling is implemented but has not been exercised against a genuine live severe Australian descent. Tests and historical replay must not be described as that event occurring.
+- Long-duration operation, deployment, capacity, backup/restore and hosted access control.
+- Privacy/Terms are factual descriptions of current behavior, not a jurisdictional compliance certification. A public launch still needs the owner's legal operator/contact details and review for the actual hosting and business arrangements. No legal entity or contact address was invented.
+
+Private GitHub source publication is separate from a verified running production deployment.
