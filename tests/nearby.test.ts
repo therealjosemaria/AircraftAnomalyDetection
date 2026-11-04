@@ -6,32 +6,50 @@ import {
   nearbyAircraft,
   distanceKm,
   validCoordinates,
+  emptyNearbyHistory,
+  NEARBY_RADIUS_KM,
+  NEARBY_QUERY_NM,
+  MAX_TRACK_POINTS,
+  validNearbyScope,
   type NearbyHistory,
 } from '../lib/nearby';
 import { normalizeLive } from '../lib/telemetry';
 const now = 1793758400;
-test('one-kilometre selection excludes distant and stale observations', () => {
+test('50 km circle includes its boundary, rejects outside/stale positions and requests enough nautical miles', () => {
+  const latAt = (km: number) => ((km / 6371) * 180) / Math.PI;
   const rows = normalizeLive(
     {
       now: now * 1000,
       ac: [
-        { hex: 'abcdef', lat: -33.87, lon: 151.21, seen_pos: 0, alt_baro: 1000 },
-        { hex: '123456', lat: -33.9, lon: 151.21, seen_pos: 0, alt_baro: 1000 },
+        { hex: 'abcdef', lat: latAt(49.999), lon: 0, seen_pos: 0, alt_baro: 1000 },
+        { hex: '123456', lat: latAt(50.001), lon: 0, seen_pos: 0, alt_baro: 1000 },
+        { hex: 'aabbcc', lat: latAt(25), lon: 0, seen_pos: 0, alt_baro: 1000 },
       ],
     },
     now,
   );
-  assert.equal(nearbyAircraft(rows, { lat: -33.87, lon: 151.21, name: 'control' }, now).length, 1);
-  assert.equal(
-    nearbyAircraft(rows, { lat: -33.87, lon: 151.21, name: 'control' }, now + 31).length,
-    0,
+  const place = { lat: 0, lon: 0, name: 'control' };
+  assert.deepEqual(
+    nearbyAircraft(rows, place, now).map((p) => p.icao),
+    ['abcdef', 'aabbcc'],
   );
-  assert.ok(distanceKm(rows[0], rows[1]) > 3);
+  assert.equal(nearbyAircraft(rows, place, now + 31).length, 0);
+  assert.ok(NEARBY_QUERY_NM * 1.852 > NEARBY_RADIUS_KM);
+  assert.ok(Math.abs(distanceKm(rows[0], place) - 49.999) < 1e-6);
   assert.equal(validCoordinates(NaN, 151), false);
+});
+test('new radius scope cannot treat old one-kilometre observations as a 50 km baseline', () => {
+  assert.equal(validNearbyScope(emptyNearbyHistory()), true);
+  assert.equal(validNearbyScope({ version: 1, records: [] } as unknown as NearbyHistory), false);
+  const oldScope = { ...emptyNearbyHistory(), radiusKm: 1 };
+  assert.equal(validNearbyScope(oldScope), false);
+  assert.throws(() => summarizeNearby(oldScope, now), /scope/);
+  assert.throws(() => recordMinute(oldScope, [], now), /scope/);
 });
 test('seven-day record expires older minutes and deduplicates samples by aircraft', () => {
   const h: NearbyHistory = {
-    version: 1,
+    version: 2,
+    radiusKm: NEARBY_RADIUS_KM,
     records: [{ minute: Math.floor((now - 8 * 86400) / 60), aircraft: ['old'] }],
   };
   const p = { icao: 'abcdef' } as Parameters<typeof recordMinute>[1][number];
@@ -41,7 +59,7 @@ test('seven-day record expires older minutes and deduplicates samples by aircraf
   assert.equal(summarizeNearby(next, now).forecast, null);
 });
 test('six-hour estimate requires three sufficiently observed matching windows; gaps are not zeros', () => {
-  const h: NearbyHistory = { version: 1, records: [] };
+  const h: NearbyHistory = { version: 2, radiusKm: NEARBY_RADIUS_KM, records: [] };
   const aligned = Math.floor(now / 60) * 60;
   for (let day = 1; day <= 3; day++)
     for (let minute = 0; minute < 360; minute++)
@@ -76,7 +94,8 @@ test('recorded map segments preserve source points, break gaps, and never join d
     'synthetic-control',
   ];
   const h: NearbyHistory = {
-    version: 1,
+    version: 2,
+    radiusKm: NEARBY_RADIUS_KM,
     records: [
       {
         minute,
@@ -123,4 +142,31 @@ test('GUMWHEEL address display preserves units, source labels and coordinates', 
     compactAddressLabel({ latitude: -33.87, longitude: 151.21 }),
     '-33.87000, 151.21000',
   );
+});
+
+test('bounded geometry preserves seven-day count evidence and marks incomplete track periods', async () => {
+  const { recordedTracks } = await import('../lib/nearby');
+  const points = Array.from(
+    { length: MAX_TRACK_POINTS + 2 },
+    (_, i) =>
+      [
+        `id${i}`,
+        now - 60,
+        0,
+        0,
+        1000,
+        null,
+        null,
+        'synthetic-control',
+      ] as import('../lib/nearby').NearbySample,
+  );
+  const h: NearbyHistory = {
+    ...emptyNearbyHistory(),
+    records: [{ minute: Math.floor((now - 60) / 60), aircraft: points.map((p) => p[0]), points }],
+  };
+  const next = recordMinute(h, [], now);
+  assert.equal(next.records.flatMap((r) => r.points ?? []).length, MAX_TRACK_POINTS);
+  assert.equal(summarizeNearby(next, now).recordedAircraft, MAX_TRACK_POINTS + 2);
+  assert.equal(recordedTracks(next, now, 24).truncated, true);
+  assert.equal(summarizeNearby(next, now).forecast, null);
 });

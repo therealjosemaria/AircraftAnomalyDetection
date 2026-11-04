@@ -57,7 +57,7 @@ The ineffective type-filter checkbox has been removed; all aircraft delivered by
 
 ## Nearby tab expansion
 
-The owner authorized a separate address-based Nearby tab. It shows current recorded aircraft in a 1 km circle, a rolling seven-day record built from our own observations, and an evidence-gated six-hour historical estimate. It does not use a history API or fabricate an estimate during baseline collection. Collection currently runs while that location is viewed; background continuous capture is still a deployment task. See [Nearby behavior and limitations](NEARBY.md).
+The owner authorized a separate address-based Nearby tab. It shows current recorded aircraft in a 50 km circle, a rolling seven-day record built from our own observations, and an evidence-gated six-hour historical estimate. It does not use a history API or fabricate an estimate during baseline collection. Collection currently runs while that location is viewed; background continuous capture is still a deployment task. See [Nearby behavior and limitations](NEARBY.md).
 
 ## Home simplification
 
@@ -72,3 +72,5 @@ Arrival timing and a conditional ground-intersection projection are separate con
 ## Recorded future direction: aircraft only
 
 The owner confirmed on 4 November 2026 that the broader goal is general aircraft/airspace tracking: airplanes, helicopters and future flying vehicles while airborne, including flying cars if supported telemetry becomes available. Road vehicles are explicitly excluded. Anomaly detection remains one capability, alongside map-based observation, location activity/history and aircraft details. This instruction records objectives only: no new category filters, integrations or runtime changes, and no claim of universal aircraft visibility. The authoritative future direction is maintained in [Development objectives](ROADMAP.md#confirmed-direction-broader-aircraft-and-airspace-tracking).
+
+The owner subsequently expanded Nearby from 1 km to a fixed 50 km radius for useful live monitoring. All live/history statistics use the same radius. The new radius has isolated versioned storage; legacy narrow-area history is not a valid wider-area baseline. No radius/category selector is added.

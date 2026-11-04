@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { NEARBY_RADIUS_KM } from '../../lib/nearby';
 export const metadata: Metadata = { title: 'How it works · Aircraft Anomaly Detection' };
 export default function HowItWorks() {
   return (
@@ -31,8 +32,8 @@ export default function HowItWorks() {
           </span>
           <h2>Look near an address</h2>
           <p>
-            Nearby counts aircraft observed within 1 km and builds recorded history while the
-            location is viewed. The six-hour estimate appears only after enough comparable
+            Nearby counts aircraft observed within {NEARBY_RADIUS_KM} km and builds recorded history
+            while the location is viewed. The six-hour estimate appears only after enough comparable
             observations have accumulated.
           </p>
         </article>

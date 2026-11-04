@@ -1,5 +1,12 @@
 import { fetchLiveObservations, LiveSourceError } from '../../../server/live-source';
-import { validCoordinates, nearbyAircraft, summarizeNearby, type Place } from '../../../lib/nearby';
+import {
+  validCoordinates,
+  nearbyAircraft,
+  summarizeNearby,
+  type Place,
+  NEARBY_RADIUS_KM,
+  NEARBY_QUERY_NM,
+} from '../../../lib/nearby';
 import { captureNearby, storageReady } from '../../../server/nearby-store';
 export const runtime = 'nodejs';
 export const maxDuration = 45;
@@ -12,7 +19,7 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Invalid coordinates' }, { status: 400 });
     // All delivered aircraft types, with the shared bounded stale/transport recovery.
     const points = await fetchLiveObservations(fetch, () => Date.now() / 1000, {
-      source: `https://api.adsb.lol/v2/point/${lat.toFixed(4)}/${lon.toFixed(4)}/10`,
+      source: `https://api.adsb.lol/v2/point/${lat.toFixed(4)}/${lon.toFixed(4)}/${NEARBY_QUERY_NM}`,
       filter: () => true,
       maxSnapshotAge: 30,
     });
@@ -29,9 +36,9 @@ export async function POST(request: Request) {
     return Response.json(
       {
         clock,
-        radiusKm: 1,
+        radiusKm: NEARBY_RADIUS_KM,
         aircraft: current,
-        context: points,
+        context: current,
         liveAvailable: true,
         historyAvailable,
         stats: history ? summarizeNearby(history, clock) : null,

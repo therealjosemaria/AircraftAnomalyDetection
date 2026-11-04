@@ -2,7 +2,12 @@
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, useRef } from 'react';
-import { validCoordinates, type RecordedTrack, type Place } from '../../lib/nearby';
+import {
+  validCoordinates,
+  NEARBY_RADIUS_KM,
+  type RecordedTrack,
+  type Place,
+} from '../../lib/nearby';
 import { compactAddressLabel } from '../../lib/address-label';
 import type { Observation } from '../../lib/telemetry';
 import CurrentLocationButton, { type DeviceLocation } from '../../components/CurrentLocationButton';
@@ -253,7 +258,10 @@ export default function Nearby() {
           {error}
         </p>
       )}
-      <section className="nearby-stats" aria-label="Aircraft within one kilometre">
+      <section
+        className="nearby-stats"
+        aria-label={`Aircraft within ${NEARBY_RADIUS_KM} kilometres`}
+      >
         <div>
           <span>Now</span>
           <strong>{liveFresh ? data!.aircraft.length : '—'}</strong>
@@ -335,7 +343,7 @@ export default function Nearby() {
       </div>
       <section className="nearby-map-panel">
         <div className="panel-toolbar">
-          <span>{place ? 'Within 1 km' : 'Sydney'}</span>
+          <span>{place ? `Within ${NEARBY_RADIUS_KM} km` : 'Sydney'}</span>
           <span className="map-date">
             {mode !== 'live'
               ? `${tracks.length} recorded segments`
@@ -370,9 +378,9 @@ export default function Nearby() {
         <details className="data-details">
           <summary>About these numbers</summary>
           <p>
-            Counts cover distinct aircraft observed within 1 km, across available aircraft types.
-            They are not a count of every flight or a noise measurement. Reception gaps and
-            one-minute sampling can miss brief passes.
+            Counts cover distinct aircraft observed within {NEARBY_RADIUS_KM} km, across available
+            aircraft types. They are not a count of every flight or a noise measurement. Reception
+            gaps and one-minute sampling can miss brief passes.
           </p>
           <p>
             Recorded lines connect saved GPS samples. Gaps over 90 seconds are separate segments;

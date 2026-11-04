@@ -11,7 +11,22 @@ export type NearbySample = [
   string,
 ];
 export type NearbyRecord = { minute: number; aircraft: string[]; points?: NearbySample[] };
-export type NearbyHistory = { version: 1; records: NearbyRecord[] };
+export const NEARBY_RADIUS_KM = 50;
+// Provider radius is nautical miles; add a margin for rounded query coordinates.
+export const NEARBY_QUERY_NM = Math.ceil(NEARBY_RADIUS_KM / 1.852) + 1;
+export const MAX_TRACK_POINTS = 10000;
+export type NearbyHistory = {
+  version: 2;
+  radiusKm: number;
+  records: NearbyRecord[];
+  trackCutoffTime?: number;
+};
+export function emptyNearbyHistory(): NearbyHistory {
+  return { version: 2, radiusKm: NEARBY_RADIUS_KM, records: [] };
+}
+export function validNearbyScope(value: NearbyHistory) {
+  return value.version === 2 && value.radiusKm === NEARBY_RADIUS_KM && Array.isArray(value.records);
+}
 export const WEEK = 7 * 86400;
 export function validCoordinates(lat: unknown, lon: unknown): lat is number {
   return (
@@ -41,13 +56,16 @@ export function distanceKm(a: Pick<Place, 'lat' | 'lon'>, b: Pick<Place, 'lat' |
   );
 }
 export function nearbyAircraft(points: Observation[], place: Place, now: number) {
-  return points.filter((p) => now - p.time <= 30 && p.time <= now + 5 && distanceKm(p, place) <= 1);
+  return points.filter(
+    (p) => now - p.time <= 30 && p.time <= now + 5 && distanceKm(p, place) <= NEARBY_RADIUS_KM,
+  );
 }
 export function recordMinute(
   history: NearbyHistory,
   points: Observation[],
   now: number,
 ): NearbyHistory {
+  if (!validNearbyScope(history)) throw new Error('Invalid nearby history scope');
   const minute = Math.floor(now / 60),
     records = history.records.filter((r) => r.minute * 60 > now - WEEK);
   const existing = records.find((r) => r.minute === minute);
@@ -68,9 +86,25 @@ export function recordMinute(
         p.source,
       ]),
     });
-  return { version: 1, records };
+  // Bound stored geometry to the same latest-point limit already used by the map API.
+  // Minute-level aircraft IDs remain for seven-day statistics and baseline coverage.
+  const samples = records.flatMap((r) => r.points ?? []).sort((a, b) => a[1] - b[1]);
+  let trackCutoffTime = history.trackCutoffTime;
+  if (samples.length > MAX_TRACK_POINTS) {
+    const removed = samples.length - MAX_TRACK_POINTS;
+    trackCutoffTime = Math.max(trackCutoffTime ?? -Infinity, samples[removed - 1][1]);
+    const retained = new Set(samples.slice(-MAX_TRACK_POINTS));
+    for (const r of records) if (r.points) r.points = r.points.filter((p) => retained.has(p));
+  }
+  return {
+    version: 2,
+    radiusKm: NEARBY_RADIUS_KM,
+    records,
+    ...(trackCutoffTime === undefined ? {} : { trackCutoffTime }),
+  };
 }
 export function summarizeNearby(history: NearbyHistory, now: number) {
+  if (!validNearbyScope(history)) throw new Error('Invalid nearby history scope');
   const records = history.records.filter((r) => r.minute * 60 > now - WEEK && r.minute * 60 <= now);
   const unique = (rows: NearbyRecord[]) => new Set(rows.flatMap((r) => r.aircraft)).size;
   const windows: number[] = [];
@@ -106,13 +140,16 @@ export type RecordedTrack = {
   points: NearbySample[];
 };
 export function recordedTracks(history: NearbyHistory, now: number, hours: number) {
+  if (!validNearbyScope(history)) throw new Error('Invalid nearby history scope');
   const samples = history.records
     .filter((r) => r.minute * 60 >= now - Math.min(168, hours) * 3600 && r.minute * 60 <= now)
     .flatMap((r) => r.points ?? [])
     .filter((p) => p[1] >= now - hours * 3600 && p[1] <= now)
     .sort((a, b) => a[1] - b[1]);
-  const truncated = samples.length > 10000,
-    selected = samples.slice(-10000),
+  const truncated =
+      samples.length > MAX_TRACK_POINTS ||
+      (history.trackCutoffTime !== undefined && history.trackCutoffTime >= now - hours * 3600),
+    selected = samples.slice(-MAX_TRACK_POINTS),
     tracks: RecordedTrack[] = [],
     active = new Map<string, RecordedTrack>();
   for (const point of selected) {

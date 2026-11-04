@@ -1,6 +1,12 @@
 import { get, put, BlobPreconditionFailedError, BlobError } from '@vercel/blob';
 import { createHash } from 'node:crypto';
-import { recordMinute, type NearbyHistory } from '../lib/nearby';
+import {
+  recordMinute,
+  emptyNearbyHistory,
+  validNearbyScope,
+  NEARBY_RADIUS_KM,
+  type NearbyHistory,
+} from '../lib/nearby';
 import type { Observation } from '../lib/telemetry';
 const options = () => ({ access: 'private' as const, abortSignal: AbortSignal.timeout(5000) });
 export function storageReady() {
@@ -37,13 +43,15 @@ export function locationKey(lat: number, lon: number) {
     .digest('hex')
     .slice(0, 24);
 }
+export function nearbyHistoryPath(lat: number, lon: number) {
+  return `nearby/radius-${NEARBY_RADIUS_KM}km-v2/${locationKey(lat, lon)}/week-v2.json`;
+}
 export async function captureNearby(lat: number, lon: number, points: Observation[], now: number) {
-  const path = `nearby/${locationKey(lat, lon)}/week-v1.json`;
+  const path = nearbyHistoryPath(lat, lon);
   for (let i = 0; i < 3; i++) {
     const previous = await readPrivate<NearbyHistory>(path);
-    const history = previous?.data ?? { version: 1 as const, records: [] };
-    if (history.version !== 1 || !Array.isArray(history.records))
-      throw new Error('Invalid history');
+    const history = previous?.data ?? emptyNearbyHistory();
+    if (!validNearbyScope(history)) throw new Error('Invalid history');
     // One write per observed minute, shared across visitors; no retry on each aircraft update.
     if (history.records.some((r) => r.minute === Math.floor(now / 60))) return history;
     const next = recordMinute(history, points, now);
@@ -53,6 +61,8 @@ export async function captureNearby(lat: number, lon: number, points: Observatio
 }
 
 export async function loadNearbyHistory(lat: number, lon: number) {
-  const saved = await readPrivate<NearbyHistory>(`nearby/${locationKey(lat, lon)}/week-v1.json`);
-  return saved?.data ?? { version: 1 as const, records: [] };
+  const saved = await readPrivate<NearbyHistory>(nearbyHistoryPath(lat, lon));
+  const history = saved?.data ?? emptyNearbyHistory();
+  if (!validNearbyScope(history)) throw new Error('Invalid history scope');
+  return history;
 }

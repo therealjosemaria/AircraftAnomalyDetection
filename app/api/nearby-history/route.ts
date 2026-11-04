@@ -1,4 +1,4 @@
-import { validCoordinates, recordedTracks } from '../../../lib/nearby';
+import { validCoordinates, recordedTracks, NEARBY_RADIUS_KM } from '../../../lib/nearby';
 import { loadNearbyHistory, storageReady } from '../../../server/nearby-store';
 export const runtime = 'nodejs';
 export async function POST(request: Request) {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const clock = Date.now() / 1000,
       history = await loadNearbyHistory(lat, lon);
     return Response.json(
-      { ...recordedTracks(history, clock, hours), clock, hours, radiusKm: 1 },
+      { ...recordedTracks(history, clock, hours), clock, hours, radiusKm: NEARBY_RADIUS_KM },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {

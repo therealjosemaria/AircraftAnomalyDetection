@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import type { RecordedTrack, Place } from '../lib/nearby';
+import { NEARBY_RADIUS_KM, type RecordedTrack, type Place } from '../lib/nearby';
 import type { Observation } from '../lib/telemetry';
 export default function NearbyMap({
   place,
@@ -33,6 +33,9 @@ export default function NearbyMap({
       [-33.87, 151.21],
       11,
     );
+    m.fitBounds(L.latLng(-33.87, 151.21).toBounds(NEARBY_RADIUS_KM * 2000), {
+      padding: [15, 15],
+    });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18,
       attribution:
@@ -60,7 +63,7 @@ export default function NearbyMap({
     longitude = place?.lon;
   useEffect(() => {
     if (!map.current || latitude === undefined || longitude === undefined) return;
-    map.current.fitBounds(L.latLng(latitude, longitude).toBounds(4500), {
+    map.current.fitBounds(L.latLng(latitude, longitude).toBounds(NEARBY_RADIUS_KM * 2000), {
       animate: false,
       padding: [15, 15],
     });
@@ -71,7 +74,7 @@ export default function NearbyMap({
     group.clearLayers();
     if (place) {
       L.circle([place.lat, place.lon], {
-        radius: 1000,
+        radius: NEARBY_RADIUS_KM * 1000,
         color: '#111827',
         weight: 1,
         fillOpacity: 0.04,
