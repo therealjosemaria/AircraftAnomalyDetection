@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const lookup = reverse
       ? `reverse:${lat.toFixed(5)},${lon.toFixed(5)}`
       : `search:${q.toLowerCase()}`;
-    const path = `geocoding/gumwheel-${createHash('sha256').update(lookup).digest('hex')}.json`;
+    const path = `geocoding/${reverse ? 'gumwheel' : 'gumwheel-global-v2'}-${createHash('sha256').update(lookup).digest('hex')}.json`;
     const cached = await readPrivate<{ at: number; places: Place[] }>(path);
     if (cached && Date.now() - cached.data.at < 30 * 86400000)
       return json({
@@ -57,11 +57,7 @@ export async function POST(request: Request) {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(
-          reverse
-            ? { pin: { latitude: lat, longitude: lon } }
-            : { text: q, bias: { latitude: -33.87, longitude: 151.21 }, countryCode: 'au' },
-        ),
+        body: JSON.stringify(reverse ? { pin: { latitude: lat, longitude: lon } } : { text: q }),
         signal: AbortSignal.timeout(8000),
         cache: 'no-store',
       },

@@ -26,6 +26,9 @@ export function SiteNav() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <span className="footer-origin" role="img" aria-label="Australia" title="Australia">
+        🇦🇺
+      </span>
       <nav aria-label="Legal">
         <Link href="/privacy">Privacy</Link>
         <span aria-hidden="true">·</span>

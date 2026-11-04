@@ -1278,3 +1278,11 @@ footer {
   color: var(--muted);
   font-size: 12px;
 }
+
+.site-footer {
+  gap: 18px;
+}
+.footer-origin {
+  font-size: 18px;
+  line-height: 1;
+}
