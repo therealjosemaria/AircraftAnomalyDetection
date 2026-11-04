@@ -1,0 +1,58 @@
+import { get, put, BlobPreconditionFailedError, BlobError } from '@vercel/blob';
+import { createHash } from 'node:crypto';
+import { recordMinute, type NearbyHistory } from '../lib/nearby';
+import type { Observation } from '../lib/telemetry';
+const options = () => ({ access: 'private' as const, abortSignal: AbortSignal.timeout(5000) });
+export function storageReady() {
+  return !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+}
+export async function readPrivate<T>(path: string): Promise<{ data: T; etag: string } | null> {
+  const r = await get(path, { ...options(), useCache: false });
+  if (!r) return null;
+  if (r.statusCode !== 200) throw new Error('Storage unavailable');
+  return { data: (await new Response(r.stream).json()) as T, etag: r.blob.etag };
+}
+export async function writePrivate<T>(path: string, data: T, etag: string | null) {
+  try {
+    await put(path, JSON.stringify(data), {
+      ...options(),
+      allowOverwrite: etag !== null,
+      ...(etag ? { ifMatch: etag } : {}),
+      addRandomSuffix: false,
+      contentType: 'application/json',
+    });
+    return true;
+  } catch (e) {
+    if (
+      e instanceof BlobPreconditionFailedError ||
+      (e instanceof BlobError && /already exists/i.test(e.message))
+    )
+      return false;
+    throw new Error('Storage unavailable');
+  }
+}
+export function locationKey(lat: number, lon: number) {
+  return createHash('sha256')
+    .update(`${lat.toFixed(4)},${lon.toFixed(4)}`)
+    .digest('hex')
+    .slice(0, 24);
+}
+export async function captureNearby(lat: number, lon: number, points: Observation[], now: number) {
+  const path = `nearby/${locationKey(lat, lon)}/week-v1.json`;
+  for (let i = 0; i < 3; i++) {
+    const previous = await readPrivate<NearbyHistory>(path);
+    const history = previous?.data ?? { version: 1 as const, records: [] };
+    if (history.version !== 1 || !Array.isArray(history.records))
+      throw new Error('Invalid history');
+    // One write per observed minute, shared across visitors; no retry on each aircraft update.
+    if (history.records.some((r) => r.minute === Math.floor(now / 60))) return history;
+    const next = recordMinute(history, points, now);
+    if (await writePrivate(path, next, previous?.etag ?? null)) return next;
+  }
+  throw new Error('History busy');
+}
+
+export async function loadNearbyHistory(lat: number, lon: number) {
+  const saved = await readPrivate<NearbyHistory>(`nearby/${locationKey(lat, lon)}/week-v1.json`);
+  return saved?.data ?? { version: 1 as const, records: [] };
+}

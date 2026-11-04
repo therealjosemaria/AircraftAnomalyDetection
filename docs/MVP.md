@@ -54,3 +54,7 @@ The Aviationstack adapter can enrich existing collector observations with indepe
 The map now starts over Greater Sydney, with airplane silhouettes for every delivered aircraft. Selecting a marker or table row displays observed history and, where matched route metadata exists, a dashed great-circle preview between reference airport coordinates. The route is approximate geographic context, not a filed flight plan, intent or projected impact. Unknown endpoints remain unavailable. A separate red terrain estimate retains its existing meaning.
 
 The ineffective type-filter checkbox has been removed; all aircraft delivered by the current upstream feed are listed. Geographic ingestion envelopes, upstream type allowlist and the pending Australia origin/destination population requirement remain unchanged by this presentation update. Provider quotas and detector/terrain numerical policy are unchanged.
+
+## Nearby tab expansion
+
+The owner authorized a separate address-based Nearby tab. It shows current recorded aircraft in a 1 km circle, a rolling seven-day record built from our own observations, and an evidence-gated six-hour historical estimate. It does not use a history API or fabricate an estimate during baseline collection. Collection currently runs while that location is viewed; background continuous capture is still a deployment task. See [Nearby behavior and limitations](NEARBY.md).

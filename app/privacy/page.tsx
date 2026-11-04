@@ -17,8 +17,19 @@ export default function Privacy() {
         <h2>Your visit</h2>
         <p>
           You do not need an account or provide a name or email address. The app does not request
-          your device location and has no advertising or analytics integration. Playback choices are
+          your device location and has no advertising or analytics integration. Map selections are
           held in browser memory and reset when you reload.
+        </p>
+        <h2>Nearby locations</h2>
+        <p>
+          The Nearby tab sends a submitted address to GUMWHEEL’s location service and its Geoapify
+          provider to find matching locations. Searches are not sent while you type. Search results
+          are cached privately for reuse. Selecting a map point or entering coordinates sends those
+          coordinates for reverse address lookup through the same service. Original coordinates are
+          preserved. Location statistics contain coordinates and public aircraft identifiers, with a
+          rolling seven-day statistics window. Old observation entries are pruned when that location
+          is updated; inactive cache files may remain until cleanup. Collection runs while the
+          location is being viewed. Your address is not sent to the flight-data provider.
         </p>
         <h2>External services</h2>
         <p>

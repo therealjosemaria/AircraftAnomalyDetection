@@ -13,6 +13,9 @@ export function SiteNav() {
         <Link href="/" aria-current={path === '/' ? 'page' : undefined}>
           Home
         </Link>
+        <Link href="/nearby" aria-current={path === '/nearby' ? 'page' : undefined}>
+          Nearby
+        </Link>
         <Link href="/how-it-works" aria-current={path === '/how-it-works' ? 'page' : undefined}>
           How it works
         </Link>

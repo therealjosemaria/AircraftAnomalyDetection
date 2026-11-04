@@ -1,0 +1,35 @@
+# Nearby: address-based aircraft observations
+
+The owner requested a separate tab, keeping Home focused on live telemetry. Nearby has an explicit address/coordinate field, a location map and three cells: Now, Next 6 hours and Last 7 days. The name Aircraft Anomaly Detection is unchanged.
+
+## Data and collection boundary
+
+Nearby queries ADSB.lol's geographic endpoint within 10 nautical miles of the selected location and includes all delivered aircraft types. It counts distinct observed ICAO24 identifiers within a 1 km surface radius, with fresh source positions. Nearby scope is independent of Home's existing GA/business-jet query. A context aircraft on the map may be outside the 1 km counting circle.
+
+There is no historical API/backfill. While a selected location is viewed, the browser polls once a minute. The service records at most one sample per minute into a location-specific private document in the existing approved Blob store. Concurrent visitors reuse the same minute record through conditional writes. Counts deduplicate aircraft identifiers; repeated passes by the same airframe are not separate flights in this version. One-minute sampling and receiver gaps can miss brief passes. No “all aircraft overhead” completeness is claimed.
+
+Records used for statistics are limited to seven days and are pruned when the location is updated. Abandoned cache files do not have a scheduled deletion job yet. Continuous background collection while nobody is viewing is not deployed; an always-on collector remains necessary for a reliable uninterrupted baseline. No local/stored synthetic flight points are introduced.
+
+## Six-hour estimate
+
+The estimate compares six-hour windows at the same UTC start time on previous days in the rolling week. It requires at least three windows with at least 324 of 360 minutes observed. It averages the distinct recorded aircraft in those windows; the displayed historical min/max is not a confidence interval. Until that evidence exists, the UI shows “Learning this area” and no numerical estimate. The model is an uncalibrated historical baseline, not a filed route prediction. Weather, runway use, flight changes and sampling can affect future traffic.
+
+## Address lookup and privacy
+
+Address search and reverse lookup reuse the owner's GUMWHEEL service, backed by Geoapify. `POST /api/places` calls GUMWHEEL's `/api/place-search` for submitted addresses and `/api/place-label` for selected coordinates/map points. Both upstream endpoints were tested with the public Sydney Opera House landmark and returned real address results. Search is explicit, never sent while typing or during aircraft polling. `GUMWHEEL_PLACES_URL` optionally changes the service origin; the default is `https://www.gumwheel.com`. No credentials are copied from GUMWHEEL, and its application is unchanged.
+
+The display formatter is reused from GUMWHEEL: it removes recognised Australian state/postcode/country suffixes while retaining street/unit information. It changes display text only; the complete selected label and original coordinates remain available. Non-Australian addresses remain intact. Map selection stays usable as coordinates if reverse lookup fails.
+
+A private shared conditional-write throttle enforces two seconds between uncached lookups across visitors. Results are cached for 30 days in the approved private store; query text is hashed in the cache pathname. GUMWHEEL and Geoapify receive the submitted address or reverse coordinates and ordinary server request metadata. ADSB.lol receives coordinates only. API responses use no-store; Geoapify, OpenStreetMap and telemetry attribution remain visible. No new account, key, paid plan or store was created.
+
+## Storage and validation
+
+`lib/nearby.ts` contains distance, freshness, deduplication, rolling-window and baseline requirements. `server/nearby-store.ts` uses private reads and conditional writes under a separate nearby namespace; provider request-budget documents are untouched. The new geographic feed does not consume the metered AirLabs/Aviationstack APIs. Storage operations grow with actively viewed locations; this moderate-use implementation is not a storage-cost or public-scale guarantee.
+
+`tests/nearby.test.ts` verifies radius/freshness filtering, seven-day expiry, deduplication and refusal to turn unobserved time into zero traffic. The tab is a new observed-history view, not historical replay or a notification/agent integration.
+
+## Recorded flight segments
+
+The owner subsequently requested time-filtered route reconstruction through our own server endpoints. Nearby therefore also provides Live, 24 hours and 7 days map modes. `/api/nearby-history` reads the selected location's own stored observations; it does not request historical provider data. Saved samples retain ICAO24, source measurement time, latitude/longitude degrees, pressure altitude in feet, registration/type when available and telemetry source. These are compact tuples documented by the `NearbySample` TypeScript type.
+
+The map connects recorded points for the same airframe only when the measurement gap is at most 90 seconds; larger gaps create new segments, and single samples remain dots. It does not snap aircraft onto roads or fabricate complete airport-to-airport routes. The GUMWHEEL selection/pin/line interaction is reused as a design reference. A native selector can highlight recorded segments. At most the latest 10,000 points are returned per query; the response/UI explicitly marks partial history and offers a shorter period. The 1 km recording area and one-minute capture still limit coverage; this is not a complete aircraft route archive.

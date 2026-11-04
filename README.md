@@ -12,6 +12,8 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 
 ## Implemented achievements
 
+- Added a separate [Nearby tab](https://aircraft-anomaly-detection.vercel.app/nearby) with GUMWHEEL address search/reverse lookup and compact address display, all-type geographic telemetry, privately stored seven-day observations, recorded route segments and an evidence-gated six-hour historical estimate. Collection runs while that location is viewed; it does not provide existing seven-day coverage or a validated forecast. See [Nearby](docs/NEARBY.md).
+
 - Added optional hosted AirLabs and Aviationstack route adapters, identity/time checks, field fusion and durable free-tier request limits in the standalone collector. The Production key and approved private quota store are connected; the first guarded lookup succeeded, while route-field/coverage checks remain pending; this does not activate the all-Australian-departures/arrivals view. See [provider integration and setup](docs/PROVIDER_FUSION.md).
 - Reviewed GUMWHEEL's source in `therealjosemaria/cocowheel-webapp`, including its package manifest, contributor rules, UI standards, design tokens and deployment guide. Reused its Next.js/React/TypeScript/Leaflet/separate-Node/SQLite structure, with distinct application services and data. Updated Next.js to the patched 16.4.4 release rather than copying its older version.
 - Connected to ADSB.lol's public geographic API. An initial request returned 22 aircraft within 100 NM of Sydney before airborne/quality/scope filtering. Subsequent collector polls succeeded; this is access evidence, not a coverage benchmark.
@@ -74,6 +76,7 @@ The final observation is 17:49:32.750 UTC. **It is not a verified impact timesta
 
 ## Documentation
 
+- [Nearby observations, address lookup and collection limits](docs/NEARBY.md)
 - [MVP requirements and acceptance criteria](docs/MVP.md)
 - [Infrastructure and operating behavior](docs/INFRASTRUCTURE.md)
 - [API links, access and limits](docs/API_ACCESS.md)
