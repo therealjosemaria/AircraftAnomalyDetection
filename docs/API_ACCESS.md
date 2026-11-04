@@ -44,7 +44,7 @@ The live-only expansion supersedes the Sydney-circle example above. The app now 
 
 ## Selected free-tier route augmentation
 
-The owner selected Aviationstack Free (100 requests/month, $0, HTTPS and Real-Time Flights, no commercial license or overage), and removed AirLabs. The Production variable is `AVIATION_STACK_API_KEY`. Real-Time Flights supplies per-flight departure/arrival fields where available; the paid Airline Routes endpoint is not needed for this approach.
+The owner selected Aviationstack Free (100 requests/month, $0, HTTPS and Real-Time Flights, no commercial license or overage), and subsequently restored AirLabs Free with 1,000 monthly requests using `AIR_LABS_API_KEY`. The Production variable is `AVIATION_STACK_API_KEY`. Real-Time Flights supplies per-flight departure/arrival fields where available; the paid Airline Routes endpoint is not needed for this approach.
 
 [Account dashboard](https://aviationstack.com/login), [pricing](https://aviationstack.com/pricing), [API reference](https://docs.apilayer.com/aviationstack/docs/api-documentation).
 

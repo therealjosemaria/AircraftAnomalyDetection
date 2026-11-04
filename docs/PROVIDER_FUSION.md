@@ -2,7 +2,7 @@
 
 ## Current provider choice
 
-The owner selected Aviationstack Free: **100 requests/month, $0/month, HTTPS and Real-Time Flights, no commercial license or overage**. AirLabs was removed at the owner's request. Its adapter and configuration are no longer part of the application.
+The owner selected Aviationstack Free: **100 requests/month, $0/month, HTTPS and Real-Time Flights, no commercial license or overage**. The owner subsequently restored AirLabs Free (1,000 requests/month, personal use and limited data) and configured `AIR_LABS_API_KEY`. Both hosted adapters now share the approved private store with independent budget documents.
 
 The Real-Time Flights `/v1/flights` response can contain departure and arrival airports. This does not require the separate paid Airline Routes endpoint. The first authenticated lookup succeeded; populated route fields and usable matching coverage remain unverified for the observed sample. The plan's “Full Aviation Data” label does not establish that every record includes aircraft identity, position or altitude. ADSB.lol remains the frequent telemetry source.
 
@@ -50,3 +50,7 @@ The active population remains the AU/NZ/SEA GA/business-jet type query. A route 
 `tests/routes.test.ts` checks parsing, current-leg matching, country selection, stale/unknown/conflicting records, SQLite persistence and credential redaction. `tests/hosted-routes.test.ts` exercises concurrent reservation, restart/spacing behavior, allowance exhaustion, clock rollback, failure accounting and storage failure before any provider call. Provider fixtures are explicitly synthetic controls, not historical flight evidence. Actual provider access and shared storage are active; production join yield remains unverified because the observed aircraft had no confirmed route match.
 
 The private Blob CAS implementation follows [conditional writes and consistent reads](https://vercel.com/docs/vercel-blob/using-blob-sdk). The pinned SDK uses an updated compatible Vercel configuration dependency to remove a transitive vulnerability; runtime audit passes.
+
+## AirLabs restored by the owner
+
+The owner subsequently configured `AIR_LABS_API_KEY` in Vercel Production and supplied the Free plan terms: $0, personal use, 1,000 queries/month, Real-Time Flights and Live Schedules with limited data. Hosted AirLabs enrichment is restored alongside Aviationstack. Both use the existing private store with separate documents and counters; no new storage resource or paid subscription is needed. AirLabs is limited to 900 attempts in 31 days and one attempt/hour. Aviationstack retains its original document, counter and 12-hour spacing. Route evidence is merged only after the existing identity, freshness and timing gates; missing free fields remain unknown and contradictions remain conflicts. AirLabs altitude/speed fields are not mixed into the ADSB.lol detector. Standalone SQLite collection remains Aviationstack-only in this release.

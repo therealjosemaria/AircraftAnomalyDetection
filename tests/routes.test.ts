@@ -247,3 +247,32 @@ test('contradictory airport country identifiers are rejected rather than merged'
     ),
   );
 });
+
+test('AirLabs limited response stays unknown without current-leg evidence; verified fields can complement Aviationstack', () => {
+  const partial = parseRoutes(
+    'airlabs',
+    { response: { dep_iata: 'SYD', arr_iata: 'MEL' } },
+    'QFA123',
+    now,
+  );
+  assert.equal(resolveRoute(observation(), partial, now).status, 'unknown');
+  const a = parseRoutes(
+    'airlabs',
+    {
+      response: {
+        flight_icao: 'QFA123',
+        hex: 'abcdef',
+        status: 'en-route',
+        arr_iata: 'SYD',
+        updated: now,
+      },
+    },
+    'QFA123',
+    now,
+  );
+  const b = parseRoutes('aviationstack', aviation(), 'QFA123', now);
+  const result = resolveRoute(observation(), [...a, ...b], now);
+  assert.equal(result.departure?.iata, 'SIN');
+  assert.equal(result.arrival?.iata, 'SYD');
+  assert.equal(result.evidence.length, 2);
+});

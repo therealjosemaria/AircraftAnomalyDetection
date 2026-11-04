@@ -139,3 +139,39 @@ test('no fresh callsign means no provider request or durable mutation', async ()
   assert.equal(calls, 0);
   assert.equal(store.value, null);
 });
+
+test('AirLabs uses an independent store and a one-hour interval without resetting Aviationstack usage', async () => {
+  const aviation = new MemoryStore(),
+    airlabs = new MemoryStore();
+  let aviationCalls = 0,
+    airlabsCalls = 0;
+  await refreshHostedRoutes(aviation, point(), 'key', now, 90, async () => {
+    aviationCalls++;
+    return payload();
+  });
+  const airRequest = async (url: string) => {
+    airlabsCalls++;
+    assert.equal(new URL(url).hostname, 'airlabs.co');
+    return Response.json({
+      response: {
+        flight_icao: 'QFA123',
+        hex: 'abcdef',
+        status: 'en-route',
+        dep_iata: 'SIN',
+        arr_iata: 'SYD',
+        updated: now,
+      },
+    });
+  };
+  await Promise.all(
+    Array.from({ length: 10 }, () =>
+      refreshHostedRoutes(airlabs, point(), 'key', now, 900, airRequest, 'airlabs'),
+    ),
+  );
+  assert.equal(airlabsCalls, 1);
+  assert.equal(aviationCalls, 1);
+  assert.equal(airlabs.value?.state.records[0].provider, 'airlabs');
+  assert.equal(routeDue(airlabs.value!.state, now + 3599, 900, 'airlabs'), false);
+  assert.equal(routeDue(airlabs.value!.state, now + 3601, 900, 'airlabs'), true);
+  assert.equal(routeDue(aviation.value!.state, now + 3601, 90), false);
+});

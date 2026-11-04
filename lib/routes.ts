@@ -2,7 +2,7 @@ import countries from '../data/reference/airport-countries.json';
 import locations from '../data/reference/airport-locations.json';
 import type { Observation } from './telemetry';
 
-export type RouteProvider = 'aviationstack';
+export type RouteProvider = 'aviationstack' | 'airlabs';
 export type Airport = {
   iata: string | null;
   icao: string | null;
@@ -40,6 +40,8 @@ const code = (value: unknown, pattern: RegExp): string | null =>
   typeof value === 'string' && pattern.test(value.trim().toUpperCase())
     ? value.trim().toUpperCase()
     : null;
+const numeric = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -68,7 +70,14 @@ export function parseRoutes(
 ): RouteRecord[] {
   const envelope = object(payload);
   if (envelope.error) throw new Error(`${provider} returned an API error`);
-  const rows = Array.isArray(envelope.data) ? envelope.data : [];
+  const rows =
+    provider === 'airlabs'
+      ? envelope.response
+        ? [envelope.response]
+        : []
+      : Array.isArray(envelope.data)
+        ? envelope.data
+        : [];
   return rows.flatMap((value) => {
     const r = object(value);
     if (!Object.keys(r).length) return [];
@@ -76,7 +85,7 @@ export function parseRoutes(
       aircraft = object(r.aircraft);
     // Single-flight queries bind missing response identifiers to the requested ICAO callsign.
     // Active status plus an airframe or UTC-window match is still required below.
-    const returned = flight.icao;
+    const returned = provider === 'airlabs' ? r.flight_icao : flight.icao;
     if (returned != null && code(returned, /^[A-Z0-9]{2,8}$/) !== callsign) return [];
     const dep = object(r.departure),
       arr = object(r.arrival);
@@ -85,14 +94,24 @@ export function parseRoutes(
         provider,
         fetchedAt,
         callsign,
-        sourceUpdatedAt: utc(object(r.live).updated),
-        icao: code(aircraft.icao24, /^[A-F0-9]{6}$/)?.toLowerCase() ?? null,
-        registration: code(aircraft.registration, /^[A-Z0-9-]{2,16}$/),
-        departure: airport(dep.iata, dep.icao),
-        arrival: airport(arr.iata, arr.icao),
-        departureAt: utc(dep.scheduled),
-        arrivalAt: utc(arr.scheduled),
-        active: r.flight_status === 'active',
+        sourceUpdatedAt: provider === 'airlabs' ? numeric(r.updated) : utc(object(r.live).updated),
+        icao:
+          code(provider === 'airlabs' ? r.hex : aircraft.icao24, /^[A-F0-9]{6}$/)?.toLowerCase() ??
+          null,
+        registration: code(
+          provider === 'airlabs' ? r.reg_number : aircraft.registration,
+          /^[A-Z0-9-]{2,16}$/,
+        ),
+        departure:
+          provider === 'airlabs' ? airport(r.dep_iata, r.dep_icao) : airport(dep.iata, dep.icao),
+        arrival:
+          provider === 'airlabs' ? airport(r.arr_iata, r.arr_icao) : airport(arr.iata, arr.icao),
+        departureAt: provider === 'airlabs' ? numeric(r.dep_time_ts) : utc(dep.scheduled),
+        arrivalAt: provider === 'airlabs' ? numeric(r.arr_time_ts) : utc(arr.scheduled),
+        active:
+          provider === 'airlabs'
+            ? ['active', 'en-route'].includes(String(r.status))
+            : r.flight_status === 'active',
       },
     ];
   });
