@@ -12,6 +12,8 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 
 ## Implemented achievements
 
+- Added Vercel Web Analytics using GUMWHEEL’s page-view-only privacy filter: approved page paths, no query strings/fragments or custom location/aircraft events. The Privacy page describes collection.
+
 - Home opens with general monitoring counts; selecting a plane opens available aircraft details and an Overview action returns to the summary. Vertical speed, the bottom altitude chart and the manual time-to-ground panel are removed from the interface; descent analysis remains internal. Arrival timing and conditional ground projections are kept as distinct concepts.
 
 - Added a separate [Nearby tab](https://aircraft-anomaly-detection.vercel.app/nearby) with GUMWHEEL address search/reverse lookup and compact address display, all-type geographic telemetry, privately stored seven-day observations, recorded route segments and an evidence-gated six-hour historical estimate. Collection runs while that location is viewed; it does not provide existing seven-day coverage or a validated forecast. See [Nearby](docs/NEARBY.md).

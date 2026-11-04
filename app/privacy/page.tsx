@@ -17,8 +17,24 @@ export default function Privacy() {
         <h2>Your visit</h2>
         <p>
           You do not need an account or provide a name or email address. The app does not request
-          your device location and has no advertising or analytics integration. Map selections are
-          held in browser memory and reset when you reload.
+          your device location and has no advertising integration. Map selections are held in
+          browser memory and reset when you reload.
+        </p>
+        <h2>Site analytics</h2>
+        <p>
+          We use Vercel Web Analytics to understand visits and page views. It does not use analytics
+          cookies. Only approved page URLs are sent; query strings and fragments are removed. We do
+          not send searched addresses, selected coordinates, aircraft selections or custom events to
+          analytics. Vercel processes technical visit information to produce aggregate statistics.
+          See{' '}
+          <a
+            href="https://vercel.com/docs/analytics/privacy-policy"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Vercel’s analytics privacy information
+          </a>
+          .
         </p>
         <h2>Nearby locations</h2>
         <p>
