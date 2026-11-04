@@ -1238,3 +1238,15 @@ footer {
     font-size: 11px;
   }
 }
+.overview-button {
+  margin-bottom: 18px;
+}
+.overview-metrics {
+  margin-top: 0;
+}
+.overview-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 24px;
+}

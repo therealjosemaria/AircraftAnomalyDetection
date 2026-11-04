@@ -62,3 +62,9 @@ The owner authorized a separate address-based Nearby tab. It shows current recor
 ## Home simplification
 
 The owner removed the estimated-time-to-ground panel (including its manual projection action) and the bottom altitude chart from Home. Current altitude, vertical speed, aircraft selection, observed tracks and anomaly analysis remain. Server-side projection calculations and any supplied automatic map overlay are unchanged; this is a presentation change.
+
+## General monitoring overview
+
+Home now starts with aggregate cells for the delivered feed: aircraft tracked, fresh positions (at most 30 seconds old), known routes (matched departure and destination), and unusual activity among fresh positions. These are feed counts, not viewport-only counts or complete regional traffic. Aircraft-specific information appears after marker/table selection, with an Overview action to clear it. Vertical speed is removed from the cells and list; the list shows ground speed instead. Descent calculations and anomaly policy remain active internally.
+
+Arrival timing and a conditional ground-intersection projection are separate concepts. No arrival/landing-time feature is activated by this presentation change. A future arrival cell needs validated destination/timing data; a conditional projection must state its continued-motion assumption and must not be presented as a landing ETA. Aircraft weight alone is insufficient to infer future vertical motion, and nominal type weight must not be passed off as actual flight weight.

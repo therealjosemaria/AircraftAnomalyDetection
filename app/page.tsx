@@ -12,8 +12,8 @@ const fmt = (value: number | null | undefined) =>
   value == null ? '—' : Math.round(value).toLocaleString('en-AU');
 const labels = {
   context: 'Unusual movement',
-  collecting: 'Getting flight data',
-  normal: 'No unusual descent',
+  collecting: 'Tracking',
+  normal: 'Tracking',
   watch: 'Fast descent',
   severe: 'Very fast descent',
   stale: 'Updates delayed',
@@ -79,7 +79,7 @@ export default function Home() {
       }),
     [live?.aircraft],
   );
-  const liveSelected = ranked.find((a) => a.observation.icao === selected) ?? ranked[0];
+  const liveSelected = ranked.find((a) => a.observation.icao === selected);
   const history = liveSelected?.history ?? [];
   const p = history.at(-1),
     clock = now;
@@ -126,63 +126,113 @@ export default function Home() {
           />
         </div>
         <aside className="detail-panel">
-          <div className="aircraft-heading">
-            <div>
-              <h2>{currentId}</h2>
-              <p>{p?.aircraftType === 'LJ60' ? 'Learjet 60' : (p?.aircraftType ?? '—')}</p>
-              {selected && (
-                <p className="route-summary" title="Approximate airport-to-airport route">
-                  {liveSelected?.route?.departure && liveSelected.route.arrival
-                    ? `${liveSelected.route.departure.iata ?? liveSelected.route.departure.icao ?? '—'} → ${liveSelected.route.arrival.iata ?? liveSelected.route.arrival.icao ?? '—'}`
-                    : 'Route unavailable'}
-                </p>
-              )}
-            </div>
-            <span className="plane-glyph" aria-hidden="true">
-              ✈
-            </span>
-          </div>
-          <div className={`state-box ${displayState(analysis)}`} role="status">
-            <span className="state-dot" />
-            <div>
-              <strong>{labels[displayState(analysis)]}</strong>
-              <small>
-                {noData
-                  ? 'Updates delayed'
-                  : `${fmt(Math.max(0, now - (p?.time ?? now)))}s since position`}
-              </small>
-            </div>
-          </div>
-          <div className="metrics">
-            <div>
-              <span>Altitude</span>
-              <strong>
-                {fmt(p?.baroFt)}
-                <small> ft</small>
-              </strong>
-            </div>
-            <div>
-              <span>Vertical speed</span>
-              <strong className={analysis.state === 'severe' ? 'danger' : ''}>
-                {fmt(analysis.rateFpm)}
-                <small> ft/min</small>
-              </strong>
-            </div>
-            <div>
-              <span>Speed</span>
-              <strong>
-                {fmt(p?.speedKt)}
-                <small> kt</small>
-              </strong>
-            </div>
-            <div>
-              <span>Direction</span>
-              <strong>
-                {fmt(p?.trackDeg)}
-                <small> °</small>
-              </strong>
-            </div>
-          </div>
+          {liveSelected ? (
+            <>
+              <button className="text-button overview-button" onClick={() => select('')}>
+                ← Overview
+              </button>
+              <div className="aircraft-heading">
+                <div>
+                  <h2>{currentId}</h2>
+                  <p>{p?.aircraftType === 'LJ60' ? 'Learjet 60' : (p?.aircraftType ?? '—')}</p>
+                  {selected && (
+                    <p className="route-summary" title="Approximate airport-to-airport route">
+                      {liveSelected?.route?.departure && liveSelected.route.arrival
+                        ? `${liveSelected.route.departure.iata ?? liveSelected.route.departure.icao ?? '—'} → ${liveSelected.route.arrival.iata ?? liveSelected.route.arrival.icao ?? '—'}`
+                        : 'Route unavailable'}
+                    </p>
+                  )}
+                </div>
+                <span className="plane-glyph" aria-hidden="true">
+                  ✈
+                </span>
+              </div>
+              <div className={`state-box ${displayState(analysis)}`} role="status">
+                <span className="state-dot" />
+                <div>
+                  <strong>{labels[displayState(analysis)]}</strong>
+                  <small>
+                    {noData
+                      ? 'Updates delayed'
+                      : `${fmt(Math.max(0, now - (p?.time ?? now)))}s since position`}
+                  </small>
+                </div>
+              </div>
+              <div className="metrics">
+                <div>
+                  <span>Altitude</span>
+                  <strong>
+                    {fmt(p?.baroFt)}
+                    <small> ft</small>
+                  </strong>
+                </div>
+                <div>
+                  <span>Speed</span>
+                  <strong>
+                    {fmt(p?.speedKt)}
+                    <small> kt</small>
+                  </strong>
+                </div>
+                <div>
+                  <span>Direction</span>
+                  <strong>
+                    {fmt(p?.trackDeg)}
+                    <small> °</small>
+                  </strong>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="metrics overview-metrics">
+                <div>
+                  <span>Aircraft tracked</span>
+                  <strong>{fmt(live?.aircraft.length)}</strong>
+                </div>
+                <div>
+                  <span>Fresh positions</span>
+                  <strong>
+                    {live
+                      ? fmt(
+                          live.aircraft.filter(
+                            (a) => now - a.observation.time <= 30 && a.observation.time <= now + 5,
+                          ).length,
+                        )
+                      : '—'}
+                  </strong>
+                </div>
+                <div>
+                  <span>Known routes</span>
+                  <strong>
+                    {live
+                      ? fmt(
+                          live.aircraft.filter(
+                            (a) =>
+                              a.route?.status === 'matched' && a.route.departure && a.route.arrival,
+                          ).length,
+                        )
+                      : '—'}
+                  </strong>
+                </div>
+                <div>
+                  <span>Unusual activity</span>
+                  <strong>
+                    {live
+                      ? fmt(
+                          live.aircraft.filter(
+                            (a) =>
+                              now - a.observation.time <= 30 &&
+                              a.observation.time <= now + 5 &&
+                              ['watch', 'severe', 'context'].includes(displayState(a.analysis)),
+                          ).length,
+                        )
+                      : '—'}
+                  </strong>
+                </div>
+              </div>
+              <p className="overview-hint">Select an aircraft on the map</p>
+            </>
+          )}
         </aside>
       </section>
       <section className="panel live-list">
@@ -199,7 +249,7 @@ export default function Home() {
                 <th>Aircraft</th>
                 <th>Type</th>
                 <th>Altitude</th>
-                <th>Vertical rate</th>
+                <th>Speed</th>
                 <th>State</th>
               </tr>
             </thead>
@@ -216,7 +266,7 @@ export default function Home() {
                   </td>
                   <td>{a.observation.aircraftType ?? 'Unknown'}</td>
                   <td>{fmt(a.observation.baroFt)} ft</td>
-                  <td>{fmt(a.analysis.rateFpm)} ft/min</td>
+                  <td>{fmt(a.observation.speedKt)} kt</td>
                   <td>
                     {now - a.observation.time > 30
                       ? 'Telemetry stale'
@@ -238,9 +288,11 @@ export default function Home() {
             ))}
           </ul>
           <p>
-            Positions come from current public telemetry. Some aircraft and fields may be missing or
-            stale. Flight type and expected destination are not always known. Unusual movement is
-            not a confirmed emergency.
+            Overview counts cover the delivered feed, including aircraft outside the current map
+            view. Fresh positions are no more than 30 seconds old. Known routes require matched
+            departure and destination data. Positions come from current public telemetry. Some
+            aircraft and fields may be missing or stale. Flight type and expected destination are
+            not always known. Unusual movement is not a confirmed emergency.
           </p>
           <p>
             Dashed airport-to-airport routes show approximate geographic context, not a filed flight
