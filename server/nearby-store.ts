@@ -1,4 +1,5 @@
-import { get, put, BlobPreconditionFailedError, BlobError } from '@vercel/blob';
+import { get, put, head, BlobPreconditionFailedError, BlobError } from '@vercel/blob';
+import { conditionalWriteEtag } from './blob-etag';
 import { createHash } from 'node:crypto';
 import {
   recordMinute,
@@ -20,10 +21,15 @@ export async function readPrivate<T>(path: string): Promise<{ data: T; etag: str
 }
 export async function writePrivate<T>(path: string, data: T, etag: string | null) {
   try {
+    const currentEtag = await conditionalWriteEtag(etag, () =>
+      head(path, { abortSignal: AbortSignal.timeout(5000) }),
+    );
+    if (currentEtag === undefined) return false;
+    if (etag?.startsWith('W/')) console.info('Private state weak read tag corroborated');
     await put(path, JSON.stringify(data), {
       ...options(),
-      allowOverwrite: etag !== null,
-      ...(etag ? { ifMatch: etag } : {}),
+      allowOverwrite: currentEtag !== null,
+      ...(currentEtag ? { ifMatch: currentEtag } : {}),
       addRandomSuffix: false,
       contentType: 'application/json',
     });
