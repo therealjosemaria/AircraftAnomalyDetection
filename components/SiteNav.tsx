@@ -26,10 +26,13 @@ export function SiteNav() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <span className="footer-origin" role="img" aria-label="Australia" title="Australia">
-        🇦🇺
-      </span>
-      <nav aria-label="Legal">
+      <div className="footer-copyright">
+        © 2026 Aircraft Anomaly Detection. All rights reserved.{' '}
+        <span role="img" aria-label="Australia" title="Australia">
+          🇦🇺
+        </span>
+      </div>
+      <nav className="footer-legal" aria-label="Legal">
         <Link href="/privacy">Privacy</Link>
         <span aria-hidden="true">·</span>
         <Link href="/terms">Terms</Link>

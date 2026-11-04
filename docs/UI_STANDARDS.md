@@ -24,3 +24,5 @@ Start the map over Greater Sydney on desktop and mobile. Use a plane silhouette 
 The redundant “Show all aircraft” checkbox was removed: upstream ingestion already limited the delivered population, so it could not reveal additional aircraft. The list now displays every aircraft actually delivered by the feed; this does not broaden source coverage or claim every Australian flight is available.
 
 The owner requested the small Australian flag in the shared footer, as in GUMWHEEL. Keep it discreet beside the legal links; it does not imply Australia-only coverage or assert a registered legal entity. Nearby is a worldwide geographic lookup, independent of Home’s regional monitoring scope.
+
+The shared footer now follows GUMWHEEL's layout: centred copyright line using this project's name and the Australian flag inline, with underlined Privacy · Terms links on a separate row. Home has no “About this data” disclosure. Source attribution remains in Terms; How it works describes the actual current map, aircraft selection and Nearby behavior instead of removed chart/manual projection controls.

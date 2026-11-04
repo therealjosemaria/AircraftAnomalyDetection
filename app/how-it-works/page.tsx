@@ -9,30 +9,31 @@ export default function HowItWorks() {
           <span className="step-icon" aria-hidden="true">
             ↗
           </span>
-          <h2>Watch a flight</h2>
+          <h2>Explore the map</h2>
           <p>
-            Select an aircraft across Australia, New Zealand or Southeast Asia to see its live path
-            and readings.
+            Home shows available aircraft across Australia, New Zealand and Southeast Asia. Nearby
+            lets you search locations worldwide, wherever tracking data is available.
           </p>
         </article>
         <article className="info-card">
           <span className="step-icon" aria-hidden="true">
             ↘
           </span>
-          <h2>See what changes</h2>
+          <h2>Open an aircraft</h2>
           <p>
-            The map and altitude graph update together. Unusual movement, loitering and fast
-            descents are highlighted as the observations arrive.
+            Select a plane to see its identity, altitude, speed and direction. In Nearby, selecting
+            a plane opens its own page with a live map and available flight details.
           </p>
         </article>
         <article className="info-card">
           <span className="step-icon" aria-hidden="true">
             ⌖
           </span>
-          <h2>Explore the estimate</h2>
+          <h2>Look near an address</h2>
           <p>
-            During a descent, choose Show estimated path. The projection uses height, speed,
-            direction and terrain. It changes when the aircraft changes course or descent.
+            Nearby counts aircraft observed within 1 km and builds recorded history while the
+            location is viewed. The six-hour estimate appears only after enough comparable
+            observations have accumulated.
           </p>
         </article>
       </div>

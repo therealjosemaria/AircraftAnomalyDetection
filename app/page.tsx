@@ -279,52 +279,6 @@ export default function Home() {
           {!ranked.length && <p className="empty">Waiting for aircraft…</p>}
         </div>
       </section>
-      <div className="data-source-note">
-        <details className="data-details">
-          <summary>About this data</summary>
-          <ul>
-            {[...analysis.contextFlags, ...analysis.reasons].map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-          <p>
-            Overview counts cover the delivered feed, including aircraft outside the current map
-            view. Fresh positions are no more than 30 seconds old. Known routes require matched
-            departure and destination data. Positions come from current public telemetry. Some
-            aircraft and fields may be missing or stale. Flight type and expected destination are
-            not always known. Unusual movement is not a confirmed emergency.
-          </p>
-          <p>
-            Dashed airport-to-airport routes show approximate geographic context, not a filed flight
-            plan. Solid lines show observed tracks. Ground estimates assume constant motion. The
-            shaded line shows ±20% descent-rate sensitivity, not the probability of impact. GPS is
-            corrected to the terrain datum; reported altitude can freeze during a descent.
-          </p>
-          <div>
-            <a
-              href="https://www.adsb.lol/docs/open-data/historical/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Data: ADSB.lol / ODbL 1.0 ↗
-            </a>
-            <a
-              href="https://www.ntsb.gov/investigations/Pages/ERA27MA026.aspx"
-              target="_blank"
-              rel="noreferrer"
-            >
-              NTSB investigation ↗
-            </a>
-            <a
-              href="https://www.flightradar24.com/blog/flight-tracking-news/major-incident/learjet-60-crashes-near-west-palm-beach-florida/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Incident reference ↗
-            </a>
-          </div>
-        </details>
-      </div>
     </main>
   );
 }
