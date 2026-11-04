@@ -2,7 +2,6 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { analyze, type Aircraft, type Observation, displayState } from '../lib/telemetry';
-import type { Forecast } from '../components/FlightMap';
 import { mergeLive } from '../lib/live';
 const FlightMap = dynamic(() => import('../components/FlightMap'), {
   ssr: false,
@@ -29,84 +28,11 @@ type Live = {
   clock: number;
 };
 
-function AltitudeChart({
-  points,
-  cursor,
-  start,
-  end,
-}: {
-  points: Observation[];
-  cursor: number;
-  start: number;
-  end: number;
-}) {
-  const view = points.filter((p) => p.time >= start && p.time <= cursor);
-  const chartElement = useRef<SVGSVGElement>(null);
-  const [width, setWidth] = useState(1000);
-  useEffect(() => {
-    if (!chartElement.current) return;
-    const observer = new ResizeObserver((entries) => setWidth(entries[0].contentRect.width));
-    observer.observe(chartElement.current);
-    return () => observer.disconnect();
-  }, []);
-  const height = 180,
-    pad = 45,
-    max = 40000;
-  const x = (t: number) => pad + ((t - start) / (end - start || 1)) * (width - pad - 12);
-  const y = (h: number) => height - 24 - (h / max) * (height - 36);
-  const path = (basis: 'baroFt' | 'geomFt') =>
-    view
-      .filter((p) => p[basis] !== null)
-      .map((p, i) => `${i ? 'L' : 'M'}${x(p.time).toFixed(2)} ${y(p[basis]!).toFixed(2)}`)
-      .join(' ');
-  return (
-    <svg
-      ref={chartElement}
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label="Recorded altitude over time, barometric and GNSS shown separately"
-      className="chart"
-    >
-      {[0, 10000, 20000, 30000, 40000].map((h) => (
-        <g key={h}>
-          <line x1={pad} x2={width} y1={y(h)} y2={y(h)} stroke="#e5e8e5" />
-          <text x={pad - 10} y={y(h) + 4} textAnchor="end">
-            {h / 1000}k
-          </text>
-        </g>
-      ))}
-      <path d={path('geomFt')} stroke="#94a3b8" strokeWidth="2" strokeDasharray="5 4" fill="none" />
-      <path d={path('baroFt')} stroke="#111827" strokeWidth="2.5" fill="none" />
-      <line
-        x1={x(cursor)}
-        x2={x(cursor)}
-        y1="8"
-        y2={height - 24}
-        stroke="#be4c2c"
-        strokeDasharray="3 5"
-      />
-      {(width < 600 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) => (
-        <text
-          key={f}
-          x={x(start + (end - start) * f)}
-          y={height - 4}
-          textAnchor={f === 1 ? 'end' : 'middle'}
-        >
-          {time(start + (end - start) * f).slice(0, 5)}
-        </text>
-      ))}
-    </svg>
-  );
-}
-
 export default function Home() {
   const [error, setError] = useState('');
   const [live, setLive] = useState<Live | null>(null);
   const [selected, setSelected] = useState(''),
     [now, setNow] = useState(0);
-  const [forecast, setForecast] = useState<Forecast | null>(null),
-    [estimating, setEstimating] = useState(false);
-  const requestId = useRef(0);
   const liveHistory = useRef(new Map<string, Observation[]>());
   useEffect(() => {
     setNow(Date.now() / 1000);
@@ -165,38 +91,13 @@ export default function Home() {
   const analysis = useMemo(() => analyze(history, clock), [history, clock]);
   const select = useCallback((icao: string) => {
     setSelected(icao);
-    setForecast(null);
-    setEstimating(false);
-    requestId.current++;
   }, []);
   const validForecast =
     analysis.state !== 'stale' && p
-      ? ([forecast, liveSelected?.forecast].find(
+      ? ([liveSelected?.forecast].find(
           (value) => value?.observationTime && Math.abs(value.observationTime - p.time) <= 15,
         ) ?? null)
       : null;
-  async function estimate() {
-    if (!p) return;
-    const id = ++requestId.current;
-    setEstimating(true);
-    setForecast(null);
-    try {
-      const q = `icao=${p.icao}`;
-      const r = await fetch(`/api/projection?${q}`);
-      const body = await r.json();
-      if (id === requestId.current)
-        setForecast({ ...body, observationTime: body.observationTime ?? p.time });
-    } catch {
-      if (id === requestId.current)
-        setForecast({
-          available: false,
-          reason: 'Ground estimate unavailable. Try again shortly.',
-          observationTime: p.time,
-        });
-    } finally {
-      if (id === requestId.current) setEstimating(false);
-    }
-  }
   const currentId = p?.registration ?? p?.icao ?? 'Select aircraft';
   const noData = !live?.lastSuccess || now - live.lastSuccess > 60;
   return (
@@ -282,29 +183,6 @@ export default function Home() {
               </strong>
             </div>
           </div>
-          <div className="forecast">
-            <div className="forecast-title">
-              <span>Estimated time to ground</span>
-            </div>
-            <strong>
-              {validForecast?.central ? `${Math.round(validForecast.central.seconds)} sec` : '—'}
-            </strong>
-            {validForecast && !validForecast.available && <p>{validForecast.reason}</p>}
-            <button
-              className="text-button"
-              onClick={estimate}
-              disabled={
-                estimating ||
-                !p ||
-                analysis.rateFpm === null ||
-                analysis.rateFpm >= -300 ||
-                analysis.state === 'stale'
-              }
-            >
-              {estimating ? 'Calculating…' : 'Show estimated path'}
-              <span>↗</span>
-            </button>
-          </div>
         </aside>
       </section>
       <section className="panel live-list">
@@ -350,27 +228,6 @@ export default function Home() {
           </table>
           {!ranked.length && <p className="empty">Waiting for aircraft…</p>}
         </div>
-      </section>
-      <section className="panel altitude-panel">
-        <div className="section-heading">
-          <span className="muted">Altitude · feet</span>
-          <div className="chart-legend">
-            <span>
-              <i className="legend-line" />
-              Reported
-            </span>
-            <span>
-              <i className="geom-line" />
-              GPS
-            </span>
-          </div>
-        </div>
-        <AltitudeChart
-          points={history}
-          cursor={p?.time ?? now}
-          start={(p?.time ?? now) - 300}
-          end={p?.time ?? now}
-        />
       </section>
       <div className="data-source-note">
         <details className="data-details">

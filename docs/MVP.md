@@ -58,3 +58,7 @@ The ineffective type-filter checkbox has been removed; all aircraft delivered by
 ## Nearby tab expansion
 
 The owner authorized a separate address-based Nearby tab. It shows current recorded aircraft in a 1 km circle, a rolling seven-day record built from our own observations, and an evidence-gated six-hour historical estimate. It does not use a history API or fabricate an estimate during baseline collection. Collection currently runs while that location is viewed; background continuous capture is still a deployment task. See [Nearby behavior and limitations](NEARBY.md).
+
+## Home simplification
+
+The owner removed the estimated-time-to-ground panel (including its manual projection action) and the bottom altitude chart from Home. Current altitude, vertical speed, aircraft selection, observed tracks and anomaly analysis remain. Server-side projection calculations and any supplied automatic map overlay are unchanged; this is a presentation change.
