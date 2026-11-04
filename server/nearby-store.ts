@@ -29,6 +29,11 @@ export async function writePrivate<T>(path: string, data: T, etag: string | null
     });
     return true;
   } catch (e) {
+    const name = e instanceof Error && /^[A-Za-z]{1,64}$/.test(e.name) ? e.name : 'UnknownError';
+    console.warn('Private state write failed', {
+      errorType: name,
+      conflict: e instanceof BlobPreconditionFailedError,
+    });
     if (
       e instanceof BlobPreconditionFailedError ||
       (e instanceof BlobError && /already exists/i.test(e.message))
