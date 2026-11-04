@@ -1,5 +1,17 @@
 # Development objectives
 
+## Confirmed direction: broader aircraft and airspace tracking
+
+**Owner-confirmed objective, 4 November 2026:** grow beyond anomaly detection into general aircraft and airspace observation around locations. Anomaly analysis is one capability within that broader product. Keep the current product name until a later naming decision.
+
+The long-term scope is aircraft: fixed-wing airplanes, helicopters and future flying vehicles, including flying cars while airborne if a compatible, accessible telemetry source exists. **Road vehicles and tracking cars on roads are excluded.** The owner's Tesla Roadster example expresses interest in future airborne vehicles; it does not establish that a particular model broadcasts supported telemetry or is currently trackable.
+
+The intended experience remains a simple map, useful information cells, location-based activity/history and a dedicated page for a selected aircraft. Expand integrations around real position, altitude, speed, direction and measurement timestamps when available. Retain shared server caches, provider budgets, source provenance and explicit unavailable fields. Aircraft shape or brand alone does not determine whether we can receive its telemetry.
+
+When future integrations are considered, verify actual aircraft/model coverage, source access, identifiers, measurement units, altitude reference, freshness and request capacity. Support different flight behavior appropriately: helicopter hovering or a routine vertical landing must not inherit fixed-wing anomaly assumptions without validation. These are future integration requirements, not features or coverage guarantees already delivered.
+
+**Current instruction: update objectives only.** Do not add vehicle/category filters, road-vehicle feeds, accounts, provider integrations, new detection policies or other runtime changes as part of recording this direction. Home's existing regional/type feed and Nearby's current all-delivered-type geographic lookup remain unchanged. Worldwide reception is still dependent on available telemetry; “all aircraft” describes the intended breadth of aircraft categories, not guaranteed visibility of every aircraft.
+
 ## Current MVP completion work
 
 1. Collect a real normal-flight corpus for the candidate population, with documented source permissions. Include approaches, training, holds, go-arounds and high but routine descents. Measure false positives per 1,000 flight-hours and detection latency distributions, rather than accepting a single dramatic example as validation.

@@ -6,6 +6,8 @@ A live aircraft monitoring experiment in detecting extreme aircraft descents fro
 
 ## Objective and boundary
 
+**Long-term direction:** general aircraft and airspace tracking, with anomaly detection as one capability. Include airplanes, helicopters and future flying vehicles while airborne when compatible telemetry becomes available. Road-vehicle tracking is excluded. The owner requested recording this objective only; no new filters or integrations are activated. See the [confirmed aircraft-only direction](docs/ROADMAP.md#confirmed-direction-broader-aircraft-and-airspace-tracking).
+
 Demonstrate continuous telemetry ingestion, descent-rate analysis, visible anomaly states, conditional time-to-terrain estimates and a projected ground intersection. Monitor regional envelopes across Australia, New Zealand and Southeast Asia for fixed-wing general aviation and business-jet **candidates**. Complete reception and verified private-flight classification are not claimed.
 
 No messaging, push/email notifications, emergency-service integrations, news monitoring, agent subscriptions, user accounts or billing are implemented. Agent access and anomaly subscriptions are future objectives only.
