@@ -18,3 +18,9 @@ The owner wants future external agents to connect and receive anomaly informatio
 When this is separately implemented, investigate a versioned read API, authentication, subscriptions/webhooks or another suitable event transport, replayable detection records, duplicate handling, delivery policy and rate limits. Verify each intended client's actual supported protocol first.
 
 No notification dispatch, email/SMS, emergency integration, external-agent connection or news ingestion is in the current MVP. Local detection-state records and a visible UI state are analysis outputs, not messaging features.
+
+## Proposed expansion: airspace around an address
+
+The owner is exploring an address-based airspace product alongside anomaly detection: current nearby aircraft, short-horizon likely passes, historical pass counts, and possible longer-horizon estimates. Keep the current name for now. See [feasibility, verified source horizons and remaining gates](ADDRESS_AIRSPACE_FEASIBILITY.md). This discussion does not activate an address feature or restore historical replay to the existing live UI.
+
+Prioritize geographic lookup/all-type coverage, recorded pass history and calibrated near-term predictions. Treat AirLabs' maximum ten-hour schedules as airport context; do not claim exact household overflights for 12/24 hours. Backfill and index genuine archive tracks for a seven-day history experiment before presenting counts as available. Longer forecasts require separate model validation.
