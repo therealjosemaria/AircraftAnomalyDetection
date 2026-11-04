@@ -21,11 +21,25 @@ export type NearbyHistory = {
   records: NearbyRecord[];
   trackCutoffTime?: number;
 };
-export function emptyNearbyHistory(): NearbyHistory {
-  return { version: 2, radiusKm: NEARBY_RADIUS_KM, records: [] };
+export function validNearbyRadius(radius: unknown): radius is number {
+  return (
+    typeof radius === 'number' &&
+    Number.isInteger(radius) &&
+    radius >= 1 &&
+    radius <= NEARBY_RADIUS_KM
+  );
 }
-export function validNearbyScope(value: NearbyHistory) {
-  return value.version === 2 && value.radiusKm === NEARBY_RADIUS_KM && Array.isArray(value.records);
+export function emptyNearbyHistory(radiusKm = NEARBY_RADIUS_KM): NearbyHistory {
+  if (!validNearbyRadius(radiusKm)) throw new Error('Invalid nearby radius');
+  return { version: 2, radiusKm, records: [] };
+}
+export function validNearbyScope(value: NearbyHistory, expectedRadius = value.radiusKm) {
+  return (
+    value.version === 2 &&
+    validNearbyRadius(value.radiusKm) &&
+    value.radiusKm === expectedRadius &&
+    Array.isArray(value.records)
+  );
 }
 export const WEEK = 7 * 86400;
 export function validCoordinates(lat: unknown, lon: unknown): lat is number {
@@ -55,9 +69,15 @@ export function distanceKm(a: Pick<Place, 'lat' | 'lon'>, b: Pick<Place, 'lat' |
     )
   );
 }
-export function nearbyAircraft(points: Observation[], place: Place, now: number) {
+export function nearbyAircraft(
+  points: Observation[],
+  place: Place,
+  now: number,
+  radiusKm = NEARBY_RADIUS_KM,
+) {
+  if (!validNearbyRadius(radiusKm)) throw new Error('Invalid nearby radius');
   return points.filter(
-    (p) => now - p.time <= 30 && p.time <= now + 5 && distanceKm(p, place) <= NEARBY_RADIUS_KM,
+    (p) => now - p.time <= 30 && p.time <= now + 5 && distanceKm(p, place) <= radiusKm,
   );
 }
 export function recordMinute(
@@ -98,7 +118,7 @@ export function recordMinute(
   }
   return {
     version: 2,
-    radiusKm: NEARBY_RADIUS_KM,
+    radiusKm: history.radiusKm,
     records,
     ...(trackCutoffTime === undefined ? {} : { trackCutoffTime }),
   };

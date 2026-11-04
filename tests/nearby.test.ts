@@ -11,6 +11,7 @@ import {
   NEARBY_QUERY_NM,
   MAX_TRACK_POINTS,
   validNearbyScope,
+  validNearbyRadius,
   type NearbyHistory,
 } from '../lib/nearby';
 import { normalizeLive } from '../lib/telemetry';
@@ -42,9 +43,14 @@ test('new radius scope cannot treat old one-kilometre observations as a 50 km ba
   assert.equal(validNearbyScope(emptyNearbyHistory()), true);
   assert.equal(validNearbyScope({ version: 1, records: [] } as unknown as NearbyHistory), false);
   const oldScope = { ...emptyNearbyHistory(), radiusKm: 1 };
-  assert.equal(validNearbyScope(oldScope), false);
-  assert.throws(() => summarizeNearby(oldScope, now), /scope/);
-  assert.throws(() => recordMinute(oldScope, [], now), /scope/);
+  assert.equal(validNearbyScope(oldScope, 50), false);
+  assert.equal(validNearbyScope(oldScope, 1), true);
+  const smaller = recordMinute(emptyNearbyHistory(5), [], now);
+  assert.equal(smaller.radiusKm, 5);
+  for (const radius of [0, 51, 1.5, NaN, '5', null]) {
+    assert.equal(validNearbyRadius(radius), false);
+    assert.throws(() => emptyNearbyHistory(radius as number), /radius/);
+  }
 });
 test('seven-day record expires older minutes and deduplicates samples by aircraft', () => {
   const h: NearbyHistory = {
@@ -169,4 +175,23 @@ test('bounded geometry preserves seven-day count evidence and marks incomplete t
   assert.equal(summarizeNearby(next, now).recordedAircraft, MAX_TRACK_POINTS + 2);
   assert.equal(recordedTracks(next, now, 24).truncated, true);
   assert.equal(summarizeNearby(next, now).forecast, null);
+});
+
+test('smaller radii filter the same 50 km snapshot without confusing histories', () => {
+  const rows = normalizeLive(
+    {
+      now: now * 1000,
+      ac: [
+        { hex: 'abcdef', lat: 0, lon: 0.01, seen_pos: 0, alt_baro: 1000 },
+        { hex: '123456', lat: 0, lon: 0.2, seen_pos: 0, alt_baro: 1000 },
+      ],
+    },
+    now,
+  );
+  const place = { lat: 0, lon: 0, name: 'control' };
+  assert.equal(nearbyAircraft(rows, place, now, 50).length, 2);
+  assert.equal(nearbyAircraft(rows, place, now, 5).length, 1);
+  const smaller = recordMinute(emptyNearbyHistory(5), nearbyAircraft(rows, place, now, 5), now);
+  assert.equal(summarizeNearby(smaller, now).recordedAircraft, 1);
+  assert.equal(validNearbyScope(smaller, 50), false);
 });

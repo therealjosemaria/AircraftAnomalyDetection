@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import {
   validCoordinates,
+  validNearbyRadius,
+  nearbyAircraft,
   NEARBY_RADIUS_KM,
   type RecordedTrack,
   type Place,
@@ -22,6 +24,7 @@ type Stats = {
   forecast: { count: number; low: number; high: number; referenceWindows: number } | null;
 };
 type Snapshot = {
+  radiusKm: number;
   clock: number;
   aircraft: Observation[];
   context: Observation[];
@@ -51,6 +54,31 @@ export default function Nearby() {
     [searching, setSearching] = useState(false),
     [error, setError] = useState(''),
     [data, setData] = useState<Snapshot | null>(null);
+  const [radiusKm, setRadiusKm] = useState(NEARBY_RADIUS_KM),
+    [draftRadius, setDraftRadius] = useState(NEARBY_RADIUS_KM),
+    [radiusOpen, setRadiusOpen] = useState(false);
+  const radiusRef = useRef(radiusKm);
+  radiusRef.current = radiusKm;
+  const radiusControl = useRef<HTMLDivElement>(null);
+  const [summary, setSummary] = useState<{ radiusKm: number; stats: Stats } | null>(null);
+  useEffect(() => {
+    if (!radiusOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!radiusControl.current?.contains(event.target as Node)) setRadiusOpen(false);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setRadiusOpen(false);
+        radiusControl.current?.querySelector<HTMLButtonElement>('.radius-button')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', key);
+    };
+  }, [radiusOpen]);
   const [mode, setMode] = useState<'live' | 'day' | 'week'>('live');
   const [tracks, setTracks] = useState<RecordedTrack[]>([]),
     [trackId, setTrackId] = useState(''),
@@ -65,6 +93,8 @@ export default function Nearby() {
     searchRequest.current?.abort();
     setSearching(false);
     setMode('live');
+    setRadiusOpen(false);
+    setSummary(null);
     setTracks([]);
     setTrackId('');
     setPlace(p);
@@ -76,19 +106,28 @@ export default function Nearby() {
   const openAircraft = useCallback(
     (icao: string) => {
       try {
-        if (place) sessionStorage.setItem('nearby-return-place', JSON.stringify(place));
+        if (place)
+          sessionStorage.setItem('nearby-return-place', JSON.stringify({ place, radiusKm }));
       } catch {}
       router.push(`/aircraft/${encodeURIComponent(icao)}`);
     },
-    [place, router],
+    [place, radiusKm, router],
   );
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem('nearby-return-place');
       if (!saved) return;
       sessionStorage.removeItem('nearby-return-place');
-      const p = JSON.parse(saved);
-      if (p && validCoordinates(p.lat, p.lon) && typeof p.name === 'string') choose(p);
+      const savedState = JSON.parse(saved),
+        p = savedState.place ?? savedState;
+      if (p && validCoordinates(p.lat, p.lon) && typeof p.name === 'string') {
+        const radius = validNearbyRadius(savedState.radiusKm)
+          ? savedState.radiusKm
+          : NEARBY_RADIUS_KM;
+        setRadiusKm(radius);
+        setDraftRadius(radius);
+        choose(p);
+      }
     } catch {}
   }, [choose]);
   const pickMap = useCallback(
@@ -165,7 +204,7 @@ export default function Nearby() {
         const r = await fetch('/api/nearby', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lat: latitude, lon: longitude }),
+          body: JSON.stringify({ lat: latitude, lon: longitude, radiusKm: radiusRef.current }),
           signal: controller.signal,
         });
         const body = await r.json();
@@ -188,9 +227,10 @@ export default function Nearby() {
     };
   }, [latitude, longitude]);
   useEffect(() => {
-    if (latitude === undefined || longitude === undefined || mode === 'live') return;
+    if (latitude === undefined || longitude === undefined) return;
     const controller = new AbortController();
     setHistoryLoading(true);
+    setSummary(null);
     setTracks([]);
     setTrackId('');
     setPartial(false);
@@ -202,13 +242,15 @@ export default function Nearby() {
           body: JSON.stringify({
             lat: latitude,
             lon: longitude,
-            hours: mode === 'day' ? 24 : 168,
+            hours: mode === 'live' ? 0 : mode === 'day' ? 24 : 168,
+            radiusKm,
           }),
           signal: controller.signal,
         });
         const body = await r.json();
         if (!r.ok) throw new Error(body.error ?? 'History unavailable');
         if (!controller.signal.aborted) {
+          setSummary({ radiusKm, stats: body.stats });
           setTracks(body.tracks);
           setPartial(body.truncated);
         }
@@ -220,8 +262,17 @@ export default function Nearby() {
       }
     })();
     return () => controller.abort();
-  }, [latitude, longitude, mode]);
-  const forecast = data?.stats?.forecast;
+  }, [latitude, longitude, mode, radiusKm]);
+  const stats =
+    data?.radiusKm === radiusKm && data.historyAvailable
+      ? data.stats
+      : summary?.radiusKm === radiusKm
+        ? summary.stats
+        : null;
+  const historyAvailable = !!stats;
+  const visibleAircraft =
+    data && place ? nearbyAircraft(data.context, place, data.clock, radiusKm) : EMPTY;
+  const forecast = stats?.forecast;
   const liveFresh = data?.liveAvailable && now - data.clock <= 90;
   return (
     <main className="nearby-page">
@@ -258,13 +309,10 @@ export default function Nearby() {
           {error}
         </p>
       )}
-      <section
-        className="nearby-stats"
-        aria-label={`Aircraft within ${NEARBY_RADIUS_KM} kilometres`}
-      >
+      <section className="nearby-stats" aria-label={`Aircraft within ${radiusKm} kilometres`}>
         <div>
           <span>Now</span>
-          <strong>{liveFresh ? data!.aircraft.length : '—'}</strong>
+          <strong>{liveFresh ? visibleAircraft.length : '—'}</strong>
           <small>
             {!place
               ? 'Choose a location'
@@ -283,17 +331,17 @@ export default function Nearby() {
               ? `Historical range ${forecast.low}–${forecast.high}`
               : !place
                 ? 'Choose a location'
-                : data && !data.historyAvailable
+                : data?.radiusKm === radiusKm && !data.historyAvailable && !summary
                   ? 'History unavailable'
                   : 'Learning this area'}
           </small>
         </div>
         <div>
           <span>Last 7 days</span>
-          <strong>{data?.historyAvailable ? data.stats?.recordedAircraft : '—'}</strong>
+          <strong>{historyAvailable ? stats?.recordedAircraft : '—'}</strong>
           <small>
-            {data?.historyAvailable
-              ? `${data.stats?.observedMinutes ?? 0} ${data.stats?.observedMinutes === 1 ? 'minute' : 'minutes'} recorded`
+            {historyAvailable
+              ? `${stats?.observedMinutes ?? 0} ${stats?.observedMinutes === 1 ? 'minute' : 'minutes'} recorded`
               : 'Our recorded aircraft'}
           </small>
         </div>
@@ -343,7 +391,56 @@ export default function Nearby() {
       </div>
       <section className="nearby-map-panel">
         <div className="panel-toolbar">
-          <span>{place ? `Within ${NEARBY_RADIUS_KM} km` : 'Sydney'}</span>
+          <div className="radius-control" ref={radiusControl}>
+            <button
+              type="button"
+              className="radius-button"
+              disabled={!place}
+              aria-expanded={radiusOpen}
+              onClick={() => {
+                setDraftRadius(radiusKm);
+                setRadiusOpen(!radiusOpen);
+              }}
+            >
+              Within {radiusKm} km <span aria-hidden="true">⌄</span>
+            </button>
+            {radiusOpen && (
+              <div className="radius-popover" role="group" aria-label="Search radius">
+                <output htmlFor="nearby-radius">{draftRadius} km</output>
+                <input
+                  id="nearby-radius"
+                  type="range"
+                  min="1"
+                  max={NEARBY_RADIUS_KM}
+                  step="1"
+                  value={draftRadius}
+                  aria-label="Search radius"
+                  onChange={(e) => setDraftRadius(Number(e.target.value))}
+                />
+                <div className="radius-limits">
+                  <span>1 km</span>
+                  <span>{NEARBY_RADIUS_KM} km</span>
+                </div>
+                <button
+                  type="button"
+                  className="radius-apply"
+                  onClick={() => {
+                    if (draftRadius !== radiusKm) {
+                      setRadiusKm(draftRadius);
+                      setSummary(null);
+                      setTracks([]);
+                    }
+                    setRadiusOpen(false);
+                    radiusControl.current
+                      ?.querySelector<HTMLButtonElement>('.radius-button')
+                      ?.focus();
+                  }}
+                >
+                  Apply
+                </button>
+              </div>
+            )}
+          </div>
           <span className="map-date">
             {mode !== 'live'
               ? `${tracks.length} recorded segments`
@@ -354,7 +451,8 @@ export default function Nearby() {
         </div>
         <NearbyMap
           place={place}
-          aircraft={data?.context ?? EMPTY}
+          radiusKm={radiusKm}
+          aircraft={visibleAircraft}
           onPick={pickMap}
           onAircraft={openAircraft}
           tracks={tracks}
@@ -378,9 +476,9 @@ export default function Nearby() {
         <details className="data-details">
           <summary>About these numbers</summary>
           <p>
-            Counts cover distinct aircraft observed within {NEARBY_RADIUS_KM} km, across available
-            aircraft types. They are not a count of every flight or a noise measurement. Reception
-            gaps and one-minute sampling can miss brief passes.
+            Counts cover distinct aircraft observed within {radiusKm} km, across available aircraft
+            types. They are not a count of every flight or a noise measurement. Reception gaps and
+            one-minute sampling can miss brief passes.
           </p>
           <p>
             Recorded lines connect saved GPS samples. Gaps over 90 seconds are separate segments;

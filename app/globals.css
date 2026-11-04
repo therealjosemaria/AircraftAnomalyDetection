@@ -1391,3 +1391,66 @@ footer {
     animation: none;
   }
 }
+.radius-control {
+  position: relative;
+}
+.radius-button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: 44px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.radius-button span {
+  margin-left: 6px;
+}
+.radius-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 1000;
+  width: 260px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 5px 25px #0002;
+}
+.radius-popover output {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 14px;
+}
+.radius-popover input {
+  width: 100%;
+  accent-color: var(--ink);
+  min-height: 32px;
+  margin: 0;
+}
+.radius-limits {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  margin: 0 0 15px;
+}
+.radius-apply {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+}
+.proximity-cell strong {
+  font-size: 23px;
+}
+.proximity-cell > small {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}

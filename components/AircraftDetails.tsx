@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { analyze, displayState, type Aircraft, type Observation } from '../lib/telemetry';
 import { mergeLive } from '../lib/live';
+import { distanceKm, validCoordinates, type Place } from '../lib/nearby';
+import { closestPass, metricDistance, altitudeMetres, speedKmh } from '../lib/approach';
 const FlightMap = dynamic(() => import('./FlightMap'), {
   ssr: false,
   loading: () => <div className="map map-loading">Loading map…</div>,
@@ -22,6 +24,19 @@ export default function AircraftDetails({ icao }: { icao: string }) {
   const [aircraft, setAircraft] = useState<Aircraft | null>(null),
     [error, setError] = useState(''),
     [now, setNow] = useState(0);
+  const [nearbyLocation, setNearbyLocation] = useState<Place | null>(null);
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('nearby-return-place');
+      const saved = raw ? JSON.parse(raw) : null,
+        p = saved?.place ?? saved;
+      setNearbyLocation(
+        p && validCoordinates(p.lat, p.lon) && typeof p.name === 'string' ? p : null,
+      );
+    } catch {
+      setNearbyLocation(null);
+    }
+  }, [icao]);
   const history = useRef(new Map<string, Observation[]>());
   const noSelect = useCallback(() => {}, []);
   useEffect(() => {
@@ -67,6 +82,8 @@ export default function AircraftDetails({ icao }: { icao: string }) {
     if (segment.length && point.time - segment.at(-1)!.time > 90) return [point];
     return [...segment, point];
   }, []);
+  const distance = p && nearbyLocation ? distanceKm(p, nearbyLocation) : null;
+  const pass = p && nearbyLocation ? closestPass(p, nearbyLocation, now) : null;
   const route = aircraft?.route,
     age = p ? Math.max(0, now - p.time) : null;
   return (
@@ -93,6 +110,7 @@ export default function AircraftDetails({ icao }: { icao: string }) {
             forecast={null}
             state={state}
             route={route}
+            nearbyLocation={nearbyLocation ?? undefined}
             focusId={p ? icao : ''}
           />
         </div>
@@ -116,15 +134,15 @@ export default function AircraftDetails({ icao }: { icao: string }) {
             <div>
               <span>Altitude</span>
               <strong>
-                {fmt(p?.baroFt)}
-                <small> ft</small>
+                {fmt(altitudeMetres(p?.baroFt))}
+                <small> m</small>
               </strong>
             </div>
             <div>
               <span>Speed</span>
               <strong>
-                {fmt(p?.speedKt)}
-                <small> kt</small>
+                {fmt(speedKmh(p?.speedKt))}
+                <small> km/h</small>
               </strong>
             </div>
             <div>
@@ -138,6 +156,20 @@ export default function AircraftDetails({ icao }: { icao: string }) {
               <span>Callsign</span>
               <strong className="aircraft-callsign">{p?.callsign ?? '—'}</strong>
             </div>
+            {nearbyLocation && (
+              <>
+                <div className="proximity-cell">
+                  <span>Distance</span>
+                  <strong>{metricDistance(distance)}</strong>
+                  <small>From your selected location</small>
+                </div>
+                <div className="proximity-cell">
+                  <span>Closest pass</span>
+                  <strong>{pass ? `≈ ${metricDistance(pass.distanceKm)}` : '—'}</strong>
+                  <small>{pass ? 'Current track · next 10 min' : 'More motion data needed'}</small>
+                </div>
+              </>
+            )}
           </div>
           {p && (
             <div className="aircraft-position">
@@ -157,11 +189,21 @@ export default function AircraftDetails({ icao }: { icao: string }) {
             <a href="https://www.adsb.lol/docs/open-data/api/" target="_blank" rel="noreferrer">
               ADSB.lol / ODbL 1.0
             </a>
-            . Altitude is reported pressure altitude in feet; speed is ground speed in knots. A line
-            joins observations collected while this page is open. Reception gaps or missing fields
-            do not establish an emergency. Airport routes use previously matched metadata when
-            available, not a filed flight plan.
+            . Altitude is pressure altitude displayed in metres; speed is ground speed in km/h.
+            Source records retain feet and knots. A line joins observations collected while this
+            page is open. Reception gaps or missing fields do not establish an emergency. Airport
+            routes use previously matched metadata when available, not a filed flight plan.
           </p>
+          {nearbyLocation && (
+            <p>
+              Distances are horizontal distances from the location selected in Nearby. Closest pass
+              projects the latest observed ground speed and direction over the next 10 minutes,
+              accounting for position age. It assumes continued motion, updates with new telemetry
+              and is not a promise of flying overhead. Turns, approaches or routing changes can
+              change it. Missing or stale motion data suppresses the estimate. A dashed airport line
+              is approximate context, not the path used to guarantee a pass.
+            </p>
+          )}
         </details>
       </div>
     </main>

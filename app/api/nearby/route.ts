@@ -1,6 +1,7 @@
 import { fetchLiveObservations, LiveSourceError } from '../../../server/live-source';
 import {
   validCoordinates,
+  validNearbyRadius,
   nearbyAircraft,
   summarizeNearby,
   type Place,
@@ -14,8 +15,8 @@ export async function POST(request: Request) {
   try {
     const raw = await request.text();
     if (raw.length > 500) return Response.json({ error: 'Invalid location' }, { status: 400 });
-    const { lat, lon } = JSON.parse(raw);
-    if (!validCoordinates(lat, lon))
+    const { lat, lon, radiusKm = NEARBY_RADIUS_KM } = JSON.parse(raw);
+    if (!validCoordinates(lat, lon) || !validNearbyRadius(radiusKm))
       return Response.json({ error: 'Invalid coordinates' }, { status: 400 });
     // All delivered aircraft types, with the shared bounded stale/transport recovery.
     const points = await fetchLiveObservations(fetch, () => Date.now() / 1000, {
@@ -25,20 +26,21 @@ export async function POST(request: Request) {
     });
     const place: Place = { lat, lon, name: '' },
       clock = Date.now() / 1000,
-      current = nearbyAircraft(points, place, clock);
+      coverage = nearbyAircraft(points, place, clock),
+      current = nearbyAircraft(coverage, place, clock, radiusKm);
     let history = null,
       historyAvailable = false;
     if (storageReady())
       try {
-        history = await captureNearby(lat, lon, current, clock);
+        history = await captureNearby(lat, lon, current, clock, radiusKm);
         historyAvailable = true;
       } catch {}
     return Response.json(
       {
         clock,
-        radiusKm: NEARBY_RADIUS_KM,
+        radiusKm,
         aircraft: current,
-        context: current,
+        context: coverage,
         liveAvailable: true,
         historyAvailable,
         stats: history ? summarizeNearby(history, clock) : null,

@@ -14,6 +14,8 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 
 ## Implemented achievements
 
+- Added a location-centred radius control (1–50 km) that filters shared telemetry without extra provider requests on adjustment. Aircraft details show metric distance from the Nearby location and an explicitly approximate ten-minute current-track closest pass. Existing matched airport endpoints continue to draw approximate routes. See [proximity policy](docs/PROXIMITY.md).
+
 - Added explicit current-location buttons above Home’s zoom controls and beside Nearby’s address field. Device permission is requested only on click; Home centres the map, while Nearby reuses reverse lookup and geographic telemetry. No continuous device tracking or location analytics is added.
 
 - Nearby live aircraft markers open a dedicated aircraft page with real-time map/track, identity, pressure altitude, ground speed, direction and existing matched route metadata. Returning restores the selected location. Aircraft pages do not spend metered metadata calls or send aircraft identifiers to analytics.

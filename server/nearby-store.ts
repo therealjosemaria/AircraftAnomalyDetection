@@ -43,15 +43,21 @@ export function locationKey(lat: number, lon: number) {
     .digest('hex')
     .slice(0, 24);
 }
-export function nearbyHistoryPath(lat: number, lon: number) {
-  return `nearby/radius-${NEARBY_RADIUS_KM}km-v2/${locationKey(lat, lon)}/week-v2.json`;
+export function nearbyHistoryPath(lat: number, lon: number, radiusKm = NEARBY_RADIUS_KM) {
+  return `nearby/radius-${radiusKm}km-v2/${locationKey(lat, lon)}/week-v2.json`;
 }
-export async function captureNearby(lat: number, lon: number, points: Observation[], now: number) {
-  const path = nearbyHistoryPath(lat, lon);
+export async function captureNearby(
+  lat: number,
+  lon: number,
+  points: Observation[],
+  now: number,
+  radiusKm = NEARBY_RADIUS_KM,
+) {
+  const path = nearbyHistoryPath(lat, lon, radiusKm);
   for (let i = 0; i < 3; i++) {
     const previous = await readPrivate<NearbyHistory>(path);
-    const history = previous?.data ?? emptyNearbyHistory();
-    if (!validNearbyScope(history)) throw new Error('Invalid history');
+    const history = previous?.data ?? emptyNearbyHistory(radiusKm);
+    if (!validNearbyScope(history, radiusKm)) throw new Error('Invalid history');
     // One write per observed minute, shared across visitors; no retry on each aircraft update.
     if (history.records.some((r) => r.minute === Math.floor(now / 60))) return history;
     const next = recordMinute(history, points, now);
@@ -60,9 +66,9 @@ export async function captureNearby(lat: number, lon: number, points: Observatio
   throw new Error('History busy');
 }
 
-export async function loadNearbyHistory(lat: number, lon: number) {
-  const saved = await readPrivate<NearbyHistory>(nearbyHistoryPath(lat, lon));
-  const history = saved?.data ?? emptyNearbyHistory();
-  if (!validNearbyScope(history)) throw new Error('Invalid history scope');
+export async function loadNearbyHistory(lat: number, lon: number, radiusKm = NEARBY_RADIUS_KM) {
+  const saved = await readPrivate<NearbyHistory>(nearbyHistoryPath(lat, lon, radiusKm));
+  const history = saved?.data ?? emptyNearbyHistory(radiusKm);
+  if (!validNearbyScope(history, radiusKm)) throw new Error('Invalid history scope');
   return history;
 }

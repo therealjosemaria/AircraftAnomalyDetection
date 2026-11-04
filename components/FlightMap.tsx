@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import CurrentLocationButton, { type DeviceLocation } from './CurrentLocationButton';
 import L from 'leaflet';
 import type { Observation, Aircraft } from '../lib/telemetry';
+import type { Place } from '../lib/nearby';
 import type { RouteResolution } from '../lib/routes';
 import { SYDNEY_BOUNDS, approximateRoute, mapLongitude } from '../lib/map-route';
 export type Forecast = {
@@ -25,6 +26,7 @@ export default function FlightMap({
   route,
   focusId,
   locate = false,
+  nearbyLocation,
 }: {
   history: Observation[];
   aircraft: Aircraft[];
@@ -35,6 +37,7 @@ export default function FlightMap({
   route?: RouteResolution;
   focusId: string;
   locate?: boolean;
+  nearbyLocation?: Place;
 }) {
   const element = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -122,6 +125,16 @@ export default function FlightMap({
         : state === 'watch' || state === 'context'
           ? '#a66714'
           : '#111827';
+    if (nearbyLocation)
+      L.circleMarker([nearbyLocation.lat, mapLongitude(nearbyLocation.lon)], {
+        radius: 6,
+        color: '#fff',
+        weight: 2,
+        fillColor: '#2563eb',
+        fillOpacity: 1,
+      })
+        .bindTooltip('Your selected location')
+        .addTo(group);
     const routePoints = approximateRoute(route);
     if (routePoints) {
       L.polyline(routePoints, { color: '#64748b', weight: 2, dashArray: '6 7', opacity: 0.75 })
@@ -206,25 +219,39 @@ export default function FlightMap({
           .addTo(group);
       }
     }
-  }, [history, aircraft, selected, onSelect, forecast, state, route]);
+  }, [history, aircraft, selected, onSelect, forecast, state, route, nearbyLocation]);
   useEffect(() => {
     const instance = map.current,
       p = history.at(-1);
     if (!instance || !p || !focusId) return;
     const points = approximateRoute(route);
-    const key = `${focusId}:${route?.departure?.iata ?? route?.departure?.icao ?? ''}:${route?.arrival?.iata ?? route?.arrival?.icao ?? ''}:${!!points}`;
+    const key = `${focusId}:${route?.departure?.iata ?? route?.departure?.icao ?? ''}:${route?.arrival?.iata ?? route?.arrival?.icao ?? ''}:${!!points}:${nearbyLocation?.lat ?? ''}:${nearbyLocation?.lon ?? ''}`;
     if (focused.current === key) return;
     focused.current = key;
     const position: [number, number] = [p.lat, mapLongitude(p.lon)];
     if (points)
-      instance.fitBounds(L.latLngBounds([...points, position]), {
-        padding: [32, 32],
-        maxZoom: 8,
-        animate: false,
-      });
+      instance.fitBounds(
+        L.latLngBounds([
+          ...points,
+          position,
+          ...(nearbyLocation
+            ? [[nearbyLocation.lat, mapLongitude(nearbyLocation.lon)] as [number, number]]
+            : []),
+        ]),
+        {
+          padding: [32, 32],
+          maxZoom: 8,
+          animate: false,
+        },
+      );
+    else if (nearbyLocation)
+      instance.fitBounds(
+        L.latLngBounds([position, [nearbyLocation.lat, mapLongitude(nearbyLocation.lon)]]),
+        { padding: [32, 32], maxZoom: 11, animate: false },
+      );
     else if (!instance.getBounds().pad(-0.1).contains(position))
       instance.panTo(position, { animate: false });
-  }, [focusId, history, route]);
+  }, [focusId, history, route, nearbyLocation]);
   return (
     <div className="flight-map-shell">
       <div ref={element} className="map" aria-label="Live aircraft map, starting over Sydney" />

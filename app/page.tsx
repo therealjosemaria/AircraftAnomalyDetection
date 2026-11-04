@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { analyze, type Aircraft, type Observation, displayState } from '../lib/telemetry';
 import { mergeLive } from '../lib/live';
+import { altitudeMetres, speedKmh } from '../lib/approach';
 const FlightMap = dynamic(() => import('../components/FlightMap'), {
   ssr: false,
   loading: () => <div className="map map-loading">Loading map…</div>,
@@ -163,15 +164,15 @@ export default function Home() {
                 <div>
                   <span>Altitude</span>
                   <strong>
-                    {fmt(p?.baroFt)}
-                    <small> ft</small>
+                    {fmt(altitudeMetres(p?.baroFt))}
+                    <small> m</small>
                   </strong>
                 </div>
                 <div>
                   <span>Speed</span>
                   <strong>
-                    {fmt(p?.speedKt)}
-                    <small> kt</small>
+                    {fmt(speedKmh(p?.speedKt))}
+                    <small> km/h</small>
                   </strong>
                 </div>
                 <div>
@@ -266,8 +267,8 @@ export default function Home() {
                     </button>
                   </td>
                   <td>{a.observation.aircraftType ?? 'Unknown'}</td>
-                  <td>{fmt(a.observation.baroFt)} ft</td>
-                  <td>{fmt(a.observation.speedKt)} kt</td>
+                  <td>{fmt(altitudeMetres(a.observation.baroFt))} m</td>
+                  <td>{fmt(speedKmh(a.observation.speedKt))} km/h</td>
                   <td>
                     {now - a.observation.time > 30
                       ? 'Telemetry stale'

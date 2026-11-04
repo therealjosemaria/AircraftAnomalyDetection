@@ -5,6 +5,7 @@ import { NEARBY_RADIUS_KM, type RecordedTrack, type Place } from '../lib/nearby'
 import type { Observation } from '../lib/telemetry';
 export default function NearbyMap({
   place,
+  radiusKm = NEARBY_RADIUS_KM,
   aircraft,
   onPick,
   onAircraft,
@@ -14,6 +15,7 @@ export default function NearbyMap({
   historical = false,
 }: {
   place: Place | null;
+  radiusKm?: number;
   aircraft: Observation[];
   onPick: (p: Place) => void;
   onAircraft: (icao: string) => void;
@@ -63,18 +65,18 @@ export default function NearbyMap({
     longitude = place?.lon;
   useEffect(() => {
     if (!map.current || latitude === undefined || longitude === undefined) return;
-    map.current.fitBounds(L.latLng(latitude, longitude).toBounds(NEARBY_RADIUS_KM * 2000), {
+    map.current.fitBounds(L.latLng(latitude, longitude).toBounds(radiusKm * 2000), {
       animate: false,
       padding: [15, 15],
     });
-  }, [latitude, longitude]);
+  }, [latitude, longitude, radiusKm]);
   useEffect(() => {
     const group = layer.current;
     if (!group) return;
     group.clearLayers();
     if (place) {
       L.circle([place.lat, place.lon], {
-        radius: NEARBY_RADIUS_KM * 1000,
+        radius: radiusKm * 1000,
         color: '#111827',
         weight: 1,
         fillOpacity: 0.04,
@@ -138,7 +140,7 @@ export default function NearbyMap({
         .bindTooltip(label)
         .addTo(group);
     }
-  }, [place, aircraft, tracks, trackId, onTrack, historical, onAircraft]);
+  }, [place, radiusKm, aircraft, tracks, trackId, onTrack, historical, onAircraft]);
   return (
     <div
       className="nearby-map map"
