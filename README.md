@@ -14,6 +14,8 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 
 ## Implemented achievements
 
+- Added explicit current-location buttons above Home’s zoom controls and beside Nearby’s address field. Device permission is requested only on click; Home centres the map, while Nearby reuses reverse lookup and geographic telemetry. No continuous device tracking or location analytics is added.
+
 - Nearby live aircraft markers open a dedicated aircraft page with real-time map/track, identity, pressure altitude, ground speed, direction and existing matched route metadata. Returning restores the selected location. Aircraft pages do not spend metered metadata calls or send aircraft identifiers to analytics.
 
 - Added Vercel Web Analytics using GUMWHEEL’s page-view-only privacy filter: approved page paths, no query strings/fragments or custom location/aircraft events. The Privacy page describes collection.

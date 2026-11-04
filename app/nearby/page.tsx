@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, useRef } from 'react';
 import { validCoordinates, type RecordedTrack, type Place } from '../../lib/nearby';
 import { compactAddressLabel } from '../../lib/address-label';
 import type { Observation } from '../../lib/telemetry';
+import CurrentLocationButton, { type DeviceLocation } from '../../components/CurrentLocationButton';
 const NearbyMap = dynamic(() => import('../../components/NearbyMap'), {
   ssr: false,
   loading: () => <div className="map map-loading">Loading map…</div>,
@@ -50,7 +51,8 @@ export default function Nearby() {
     [trackId, setTrackId] = useState(''),
     [historyLoading, setHistoryLoading] = useState(false),
     [partial, setPartial] = useState(false);
-  const placeGeneration = useRef(0);
+  const placeGeneration = useRef(0),
+    locationGeneration = useRef(0);
   const searchRequest = useRef<AbortController | null>(null);
   useEffect(() => () => searchRequest.current?.abort(), []);
   const choose = useCallback((p: Place) => {
@@ -104,6 +106,18 @@ export default function Nearby() {
       }
     },
     [choose],
+  );
+  const requestLocation = useCallback(() => {
+    locationGeneration.current = ++placeGeneration.current;
+    searchRequest.current?.abort();
+    setSearching(false);
+  }, []);
+  const useDeviceLocation = useCallback(
+    (point: DeviceLocation) => {
+      if (locationGeneration.current !== placeGeneration.current) return;
+      void pickMap({ lat: point.lat, lon: point.lon, name: 'Current location' });
+    },
+    [pickMap],
   );
   async function search(e: React.FormEvent) {
     e.preventDefault();
@@ -210,13 +224,17 @@ export default function Nearby() {
       <form onSubmit={search} className="address-search">
         <input
           aria-label="Address or latitude, longitude"
-          placeholder="Enter an address or latitude, longitude"
+          placeholder="Enter an address"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            placeGeneration.current++;
+            setQuery(e.target.value);
+          }}
           maxLength={200}
           required
           autoComplete="off"
         />
+        <CurrentLocationButton onLocate={useDeviceLocation} onRequest={requestLocation} />
         <button disabled={searching} type="submit">
           {searching ? 'Searching…' : 'Search'}
         </button>

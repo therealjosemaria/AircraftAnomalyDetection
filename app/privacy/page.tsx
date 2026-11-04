@@ -16,11 +16,15 @@ export default function Privacy() {
         </p>
         <h2>Your visit</h2>
         <p>
-          You do not need an account or provide a name or email address. The app does not request
-          your device location and has no advertising integration. Map selections are held in
-          browser memory and reset when you reload. Nearby temporarily keeps its selected location
-          in this tab’s session storage to restore it when returning from aircraft details; the
-          temporary entry is removed on return.
+          You do not need an account or provide a name or email address. The app requests device
+          location only when you press Use current location. It does not continuously track your
+          device and has no advertising integration. Map selections are held in browser memory and
+          reset when you reload. Nearby temporarily keeps its selected location in this tab’s
+          session storage to restore it when returning from aircraft details; the temporary entry is
+          removed on return. On Home, device location centres the map and shows a position marker
+          with the browser-reported accuracy area. In Nearby, selected coordinates are sent through
+          the same reverse lookup and aircraft/history services as a map selection. Device location
+          is not sent to analytics.
         </p>
         <h2>Site analytics</h2>
         <p>

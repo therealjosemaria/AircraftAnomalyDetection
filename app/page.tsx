@@ -123,6 +123,7 @@ export default function Home() {
             state={displayState(analysis)}
             route={selected ? liveSelected?.route : undefined}
             focusId={selected}
+            locate
           />
         </div>
         <aside className="detail-panel">

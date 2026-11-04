@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import CurrentLocationButton, { type DeviceLocation } from './CurrentLocationButton';
 import L from 'leaflet';
 import type { Observation, Aircraft } from '../lib/telemetry';
 import type { RouteResolution } from '../lib/routes';
@@ -23,6 +24,7 @@ export default function FlightMap({
   state,
   route,
   focusId,
+  locate = false,
 }: {
   history: Observation[];
   aircraft: Aircraft[];
@@ -32,11 +34,45 @@ export default function FlightMap({
   state: string;
   route?: RouteResolution;
   focusId: string;
+  locate?: boolean;
 }) {
   const element = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
     layer = useRef<L.LayerGroup | null>(null);
   const focused = useRef('');
+  const deviceLayer = useRef<L.LayerGroup | null>(null);
+  const locateDevice = useCallback(
+    (point: DeviceLocation) => {
+      const instance = map.current;
+      if (!instance) return;
+      focused.current = '';
+      onSelect('');
+      instance.setView([point.lat, point.lon], 11, { animate: false });
+      deviceLayer.current?.remove();
+      const group = L.layerGroup().addTo(instance);
+      if (point.accuracyMeters > 0)
+        L.circle([point.lat, point.lon], {
+          className: 'device-location-accuracy',
+          radius: point.accuracyMeters,
+          color: '#2563eb',
+          weight: 1,
+          fillOpacity: 0.06,
+          interactive: false,
+        }).addTo(group);
+      L.circleMarker([point.lat, point.lon], {
+        className: 'device-location-marker',
+        radius: 6,
+        color: '#fff',
+        weight: 2,
+        fillColor: '#2563eb',
+        fillOpacity: 1,
+      })
+        .bindTooltip('Your location')
+        .addTo(group);
+      deviceLayer.current = group;
+    },
+    [onSelect],
+  );
   useEffect(() => {
     if (!element.current) return;
     const instance = L.map(element.current, {
@@ -72,6 +108,7 @@ export default function FlightMap({
       observer.disconnect();
       instance.remove();
       map.current = null;
+      deviceLayer.current = null;
     };
   }, []);
   useEffect(() => {
@@ -188,5 +225,10 @@ export default function FlightMap({
     else if (!instance.getBounds().pad(-0.1).contains(position))
       instance.panTo(position, { animate: false });
   }, [focusId, history, route]);
-  return <div ref={element} className="map" aria-label="Live aircraft map, starting over Sydney" />;
+  return (
+    <div className="flight-map-shell">
+      <div ref={element} className="map" aria-label="Live aircraft map, starting over Sydney" />
+      {locate && <CurrentLocationButton onLocate={locateDevice} className="map-location-control" />}
+    </div>
+  );
 }
