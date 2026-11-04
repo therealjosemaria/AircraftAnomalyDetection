@@ -1250,3 +1250,31 @@ footer {
   line-height: 1.5;
   margin-top: 24px;
 }
+.aircraft-page {
+  padding-top: 20px;
+}
+.aircraft-back {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 14px;
+}
+.aircraft-heading h1 {
+  font-size: 28px;
+  font-weight: 400;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.metrics .aircraft-callsign {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.aircraft-position {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 22px;
+  color: var(--muted);
+  font-size: 12px;
+}

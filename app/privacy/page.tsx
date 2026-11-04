@@ -18,7 +18,9 @@ export default function Privacy() {
         <p>
           You do not need an account or provide a name or email address. The app does not request
           your device location and has no advertising integration. Map selections are held in
-          browser memory and reset when you reload.
+          browser memory and reset when you reload. Nearby temporarily keeps its selected location
+          in this tab’s session storage to restore it when returning from aircraft details; the
+          temporary entry is removed on return.
         </p>
         <h2>Site analytics</h2>
         <p>

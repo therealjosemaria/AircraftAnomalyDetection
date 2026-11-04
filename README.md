@@ -12,6 +12,8 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 
 ## Implemented achievements
 
+- Nearby live aircraft markers open a dedicated aircraft page with real-time map/track, identity, pressure altitude, ground speed, direction and existing matched route metadata. Returning restores the selected location. Aircraft pages do not spend metered metadata calls or send aircraft identifiers to analytics.
+
 - Added Vercel Web Analytics using GUMWHEEL’s page-view-only privacy filter: approved page paths, no query strings/fragments or custom location/aircraft events. The Privacy page describes collection.
 
 - Home opens with general monitoring counts; selecting a plane opens available aircraft details and an Overview action returns to the summary. Vertical speed, the bottom altitude chart and the manual time-to-ground panel are removed from the interface; descent analysis remains internal. Arrival timing and conditional ground projections are kept as distinct concepts.

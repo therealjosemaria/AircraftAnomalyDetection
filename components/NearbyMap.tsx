@@ -7,6 +7,7 @@ export default function NearbyMap({
   place,
   aircraft,
   onPick,
+  onAircraft,
   tracks = [],
   trackId = '',
   onTrack,
@@ -15,6 +16,7 @@ export default function NearbyMap({
   place: Place | null;
   aircraft: Observation[];
   onPick: (p: Place) => void;
+  onAircraft: (icao: string) => void;
   tracks?: RecordedTrack[];
   trackId?: string;
   onTrack?: (id: string) => void;
@@ -123,9 +125,17 @@ export default function NearbyMap({
       });
       const label = document.createElement('span');
       label.textContent = p.registration ?? p.callsign ?? p.icao;
-      L.marker([p.lat, p.lon], { icon, title: label.textContent }).bindTooltip(label).addTo(group);
+      L.marker([p.lat, p.lon], {
+        icon,
+        title: label.textContent,
+        alt: label.textContent,
+        bubblingMouseEvents: false,
+      })
+        .on('click', () => onAircraft(p.icao))
+        .bindTooltip(label)
+        .addTo(group);
     }
-  }, [place, aircraft, tracks, trackId, onTrack, historical]);
+  }, [place, aircraft, tracks, trackId, onTrack, historical, onAircraft]);
   return (
     <div
       className="nearby-map map"

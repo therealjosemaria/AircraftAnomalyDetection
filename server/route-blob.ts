@@ -128,3 +128,18 @@ export async function hostedRoutes(points: Observation[], now: number) {
     info: { ...results[0].info, providers: results.map((r) => r.info) },
   };
 }
+
+// Aircraft detail views reuse existing enrichment; they never reserve a provider call.
+export async function cachedRouteRecords() {
+  if (!process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) return [];
+  const states = await Promise.all(
+    (['aviationstack', 'airlabs'] as RouteProvider[]).map(async (provider) => {
+      try {
+        return (await cachedState(provider))?.state.records ?? [];
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return states.flat();
+}

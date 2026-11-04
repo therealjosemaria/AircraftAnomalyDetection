@@ -1,7 +1,8 @@
 'use client';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, useRef } from 'react';
-import type { RecordedTrack, Place } from '../../lib/nearby';
+import { validCoordinates, type RecordedTrack, type Place } from '../../lib/nearby';
 import { compactAddressLabel } from '../../lib/address-label';
 import type { Observation } from '../../lib/telemetry';
 const NearbyMap = dynamic(() => import('../../components/NearbyMap'), {
@@ -31,6 +32,7 @@ const shortPlace = (p: Place) =>
     countryCode: p.countryCode,
   });
 export default function Nearby() {
+  const router = useRouter();
   const [now, setNow] = useState(0);
   useEffect(() => {
     setNow(Date.now() / 1000);
@@ -64,6 +66,24 @@ export default function Nearby() {
     setData(null);
     setError('');
   }, []);
+  const openAircraft = useCallback(
+    (icao: string) => {
+      try {
+        if (place) sessionStorage.setItem('nearby-return-place', JSON.stringify(place));
+      } catch {}
+      router.push(`/aircraft/${encodeURIComponent(icao)}`);
+    },
+    [place, router],
+  );
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('nearby-return-place');
+      if (!saved) return;
+      sessionStorage.removeItem('nearby-return-place');
+      const p = JSON.parse(saved);
+      if (p && validCoordinates(p.lat, p.lon) && typeof p.name === 'string') choose(p);
+    } catch {}
+  }, [choose]);
   const pickMap = useCallback(
     async (p: Place) => {
       choose(p);
@@ -310,6 +330,7 @@ export default function Nearby() {
           place={place}
           aircraft={data?.context ?? EMPTY}
           onPick={pickMap}
+          onAircraft={openAircraft}
           tracks={tracks}
           trackId={trackId}
           onTrack={setTrackId}
