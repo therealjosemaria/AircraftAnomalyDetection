@@ -59,3 +59,21 @@ test('persistent failures stop after two attempts and never return stale points'
   );
   assert.equal(calls, 2);
 });
+
+test('Nearby overrides geography/type scope and refreshes snapshots older than thirty seconds', async () => {
+  let calls = 0;
+  const points = await fetchLiveObservations(
+    async (url) => {
+      assert.equal(url, 'https://example.test/geographic-feed');
+      const payload = body(++calls === 1 ? now - 40 : now);
+      payload.ac[0].lat = 51.5;
+      return Response.json(payload);
+    },
+    () => now,
+    { source: 'https://example.test/geographic-feed', filter: () => true, maxSnapshotAge: 30 },
+  );
+  assert.equal(calls, 2);
+  assert.equal(points.length, 1);
+  assert.equal(points[0].lat, 51.5);
+  assert.equal(points[0].time, now);
+});

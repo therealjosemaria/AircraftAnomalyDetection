@@ -1,8 +1,8 @@
-import { normalizeLive } from '../../../lib/telemetry';
+import { fetchLiveObservations, LiveSourceError } from '../../../server/live-source';
 import { validCoordinates, nearbyAircraft, summarizeNearby, type Place } from '../../../lib/nearby';
 import { captureNearby, storageReady } from '../../../server/nearby-store';
 export const runtime = 'nodejs';
-export const maxDuration = 30;
+export const maxDuration = 45;
 export async function POST(request: Request) {
   try {
     const raw = await request.text();
@@ -10,26 +10,18 @@ export async function POST(request: Request) {
     const { lat, lon } = JSON.parse(raw);
     if (!validCoordinates(lat, lon))
       return Response.json({ error: 'Invalid coordinates' }, { status: 400 });
-    const place: Place = { lat, lon, name: '' },
-      clock = Date.now() / 1000;
-    // A geographic query includes every aircraft type delivered by the provider in this area.
-    const r = await fetch(`https://api.adsb.lol/v2/point/${lat.toFixed(4)}/${lon.toFixed(4)}/10`, {
-      next: { revalidate: 10 },
-      signal: AbortSignal.timeout(10000),
+    // All delivered aircraft types, with the shared bounded stale/transport recovery.
+    const points = await fetchLiveObservations(fetch, () => Date.now() / 1000, {
+      source: `https://api.adsb.lol/v2/point/${lat.toFixed(4)}/${lon.toFixed(4)}/10`,
+      filter: () => true,
+      maxSnapshotAge: 30,
     });
-    if (!r.ok)
-      return Response.json(
-        { error: 'Live updates delayed. Retrying shortly.' },
-        { status: 503, headers: { 'Retry-After': r.headers.get('Retry-After') ?? '30' } },
-      );
-    const payload = await r.json(),
-      points = normalizeLive(payload, clock),
+    const place: Place = { lat, lon, name: '' },
+      clock = Date.now() / 1000,
       current = nearbyAircraft(points, place, clock);
-    const snapshot = payload.now > 1e12 ? payload.now / 1000 : payload.now;
-    const fresh = Number.isFinite(snapshot) && clock - snapshot <= 30 && snapshot <= clock + 5;
     let history = null,
       historyAvailable = false;
-    if (fresh && storageReady())
+    if (storageReady())
       try {
         history = await captureNearby(lat, lon, current, clock);
         historyAvailable = true;
@@ -40,7 +32,7 @@ export async function POST(request: Request) {
         radiusKm: 1,
         aircraft: current,
         context: points,
-        liveAvailable: fresh,
+        liveAvailable: true,
         historyAvailable,
         stats: history ? summarizeNearby(history, clock) : null,
         collectionMode: 'while-viewed',
@@ -48,7 +40,13 @@ export async function POST(request: Request) {
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );
-  } catch {
-    return Response.json({ error: 'Live updates delayed. Retrying shortly.' }, { status: 503 });
+  } catch (error) {
+    return Response.json(
+      { error: 'Live updates delayed. Retrying shortly.' },
+      {
+        status: 503,
+        headers: { 'Retry-After': error instanceof LiveSourceError ? error.retryAfter : '30' },
+      },
+    );
   }
 }
