@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "validate:replay": "node --import tsx scripts/validate-replay.ts",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:production": "node scripts/check-production.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "2.0.1",

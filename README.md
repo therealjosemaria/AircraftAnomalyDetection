@@ -83,6 +83,7 @@ The final observation is 17:49:32.750 UTC. **It is not a verified impact timesta
 - [Nearby observations, address lookup and collection limits](docs/NEARBY.md)
 - [MVP requirements and acceptance criteria](docs/MVP.md)
 - [Infrastructure and operating behavior](docs/INFRASTRUCTURE.md)
+- [Shared caches, provider budgets and production checks](docs/CACHING.md)
 - [API links, access and limits](docs/API_ACCESS.md)
 - [Historical case and data provenance](docs/DATA_SOURCES.md)
 - [Verification and outstanding validation](docs/VERIFICATION.md)

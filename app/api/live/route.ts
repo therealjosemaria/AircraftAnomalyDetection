@@ -42,7 +42,7 @@ export async function GET() {
         collectionMode: 'viewer-session',
         routeProvider: routes.info,
       },
-      { headers: { 'Cache-Control': 'no-store' } },
+      { headers: { 'Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 's-maxage=5' } },
     );
   } catch (error) {
     console.error(
