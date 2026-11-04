@@ -1,4 +1,4 @@
-# Flight Observatory — Aircraft Anomaly Detection MVP
+# Aircraft Anomaly Detection MVP
 
 A live aircraft monitoring experiment in detecting extreme aircraft descents from public telemetry. A conventional Node service collects observations and evaluates explainable rules; a minimal web interface shows live tracks across Australia, New Zealand and Southeast Asia. Historical Learjet telemetry is retained only for offline detector validation. No AI agent or LLM is needed in the current data path.
 
@@ -19,7 +19,7 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 - Added pressure-altitude regression, vertical-rate corroboration where available, persistence requirements and stale-position suspension. Normal descents and turns are covered by synthetic control tests.
 - Added separate position/progress flags for sustained low movement and loitering, including when altitude is unavailable. Expected-route and arrival-delay checks remain dependent on destination/timing enrichment.
 - Obtained an authentic ADSB.lol archive for N722BD / A9AB17 / LJ60, containing 1,028 observations on 1 November 2026. Preserved the downloaded gzip and its SHA-256.
-- Built responsive live views with airplane markers, an Australia starting view, aircraft selection, conditional airport-to-airport route context, separate pressure/GNSS altitude lines, explainable states and rolling history. Historical playback is now offline validation only.
+- Built responsive live views with airplane markers, a Greater Sydney starting view, aircraft selection, conditional airport-to-airport route context, separate pressure/GNSS altitude lines, explainable states and rolling history. Historical playback is now offline validation only.
 - Kept the interface visual: a map, compact information cells, action buttons, timeline and graph. Sources and limitations sit behind a small disclosure, without an introduction or explanatory panels.
 - Added shared Home / How it works navigation and Privacy / Terms pages, reviewed on mobile and desktop. The live screen has no draft, research or prototype branding.
 - Added a terrain intersection calculation using SRTM90 terrain and an EGM96 geoid correction for GNSS height. Severe in-scope live trajectories are eligible for automatic forecasts; the selected trajectory can also be estimated on demand. Forecasts depend on available inputs and terrain-service capacity.

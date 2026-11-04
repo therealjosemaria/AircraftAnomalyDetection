@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { approximateRoute, AUSTRALIA_BOUNDS, mapLongitude } from '../lib/map-route';
+import { approximateRoute, SYDNEY_BOUNDS, mapLongitude } from '../lib/map-route';
 import { parseRoutes, resolveRoute, type RouteResolution } from '../lib/routes';
 import { normalizeLive } from '../lib/telemetry';
 const context = (a: [number, number], b: [number, number]): RouteResolution => ({
@@ -10,19 +10,19 @@ const context = (a: [number, number], b: [number, number]): RouteResolution => (
   departure: { iata: 'SYD', icao: null, country: 'AU', location: { lat: a[0], lon: a[1] } },
   arrival: { iata: 'MEL', icao: null, country: 'AU', location: { lat: b[0], lon: b[1] } },
 });
-test('default viewport covers mainland Australia and Tasmania without global longitude span', () => {
-  const [southwest, northeast] = AUSTRALIA_BOUNDS;
+test('default viewport covers Greater Sydney including its western and southern suburbs', () => {
+  const [southwest, northeast] = SYDNEY_BOUNDS;
   for (const [lat, lon] of [
-    [-33.9, 151.2],
-    [-31.95, 115.9],
-    [-12.4, 130.8],
-    [-42.9, 147.3],
+    [-33.87, 151.21],
+    [-33.75, 150.69],
+    [-33.6, 150.82],
+    [-34.07, 150.82],
   ]) {
     assert.ok(
       lat >= southwest[0] && lat <= northeast[0] && lon >= southwest[1] && lon <= northeast[1],
     );
   }
-  assert.ok(northeast[1] - southwest[1] < 45);
+  assert.ok(northeast[1] - southwest[1] < 1);
 });
 test('great-circle preview preserves genuine airport endpoints and uses finite intermediate coordinates', () => {
   const a: [number, number] = [-33.9461, 151.177],

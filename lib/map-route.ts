@@ -1,7 +1,7 @@
 import type { RouteResolution } from './routes';
-export const AUSTRALIA_BOUNDS: [[number, number], [number, number]] = [
-  [-44.5, 112],
-  [-10, 154.5],
+export const SYDNEY_BOUNDS: [[number, number], [number, number]] = [
+  [-34.22, 150.52],
+  [-33.45, 151.45],
 ];
 export function mapLongitude(lon: number, reference = 134): number {
   return lon + 360 * Math.round((reference - lon) / 360);

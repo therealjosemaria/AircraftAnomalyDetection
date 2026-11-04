@@ -7,10 +7,7 @@ export function SiteNav() {
   return (
     <header className="site-nav">
       <Link href="/" className="brand">
-        <span className="brand-icon" aria-hidden="true">
-          ↗
-        </span>
-        <span>Flight Observatory</span>
+        <span>Aircraft Anomaly Detection</span>
       </Link>
       <nav aria-label="Main navigation">
         <Link href="/" aria-current={path === '/' ? 'page' : undefined}>

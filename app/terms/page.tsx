@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'Terms · Flight Observatory' };
+export const metadata: Metadata = { title: 'Terms · Aircraft Anomaly Detection' };
 export default function Terms() {
   return (
     <main className="info-page legal-page">
@@ -7,8 +7,9 @@ export default function Terms() {
       <div className="info-card legal-copy">
         <h2>Using the service</h2>
         <p>
-          Flight Observatory lets you view public aircraft observations and estimates calculated
-          from them. Use the service lawfully and respect the conditions of its data providers.
+          Aircraft Anomaly Detection lets you view public aircraft observations and estimates
+          calculated from them. Use the service lawfully and respect the conditions of its data
+          providers.
         </p>
         <h2>Understanding the information</h2>
         <p>

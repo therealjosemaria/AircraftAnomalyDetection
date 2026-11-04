@@ -19,6 +19,6 @@ The latest owner instruction supersedes earlier replay/Sydney-only UI requiremen
 
 ## Aircraft selection and starting view
 
-Start the map over mainland Australia and Tasmania on desktop and mobile. Use a plane silhouette for every available aircraft, oriented by reported track when present. Keep the user's pan/zoom through live refreshes. Selection shows the observed track and, only when matched departure/destination airports have usable reference coordinates, a dashed approximate airport-to-airport route with compact airport codes. The dashed route is geographic context, not a filed flight plan or anomaly baseline. Do not invent airport endpoints for unknown routes.
+Start the map over Greater Sydney on desktop and mobile. Use a plane silhouette for every available aircraft, oriented by reported track when present. Keep the user's pan/zoom through live refreshes. Selection shows the observed track and, only when matched departure/destination airports have usable reference coordinates, a dashed approximate airport-to-airport route with compact airport codes. The dashed route is geographic context, not a filed flight plan or anomaly baseline. Do not invent airport endpoints for unknown routes.
 
 The redundant “Show all aircraft” checkbox was removed: upstream ingestion already limited the delivered population, so it could not reveal additional aircraft. The list now displays every aircraft actually delivered by the feed; this does not broaden source coverage or claim every Australian flight is available.

@@ -1,5 +1,5 @@
-import { analyze, classify, normalizeLive } from '../../../lib/telemetry';
-import { LIVE_SOURCE, inCoverage } from '../../../lib/coverage';
+import { analyze, classify } from '../../../lib/telemetry';
+import { fetchLiveObservations, LiveSourceError } from '../../../server/live-source';
 import { hostedRoutes } from '../../../server/route-blob';
 import { attachRoutes } from '../../../server/hosted-routes';
 
@@ -20,18 +20,8 @@ export async function GET() {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
     }
-    // Shared Next data cache reduces repeated upstream queries across visitors.
-    const response = await fetch(LIVE_SOURCE, {
-      next: { revalidate: 10 },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok)
-      return Response.json(
-        { error: 'Live updates are delayed. Retrying shortly.' },
-        { status: 503, headers: { 'Retry-After': response.headers.get('Retry-After') ?? '30' } },
-      );
+    const observations = await fetchLiveObservations();
     const clock = Date.now() / 1000;
-    const observations = normalizeLive(await response.json(), clock).filter(inCoverage);
     const routes = await hostedRoutes(observations, clock);
     return Response.json(
       {
@@ -54,10 +44,20 @@ export async function GET() {
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );
-  } catch {
+  } catch (error) {
+    console.error(
+      'Live telemetry unavailable:',
+      error instanceof LiveSourceError ? error.reason : 'backend-unavailable',
+    );
     return Response.json(
       { error: 'Live updates are delayed. Retrying shortly.' },
-      { status: 503, headers: { 'Retry-After': '30' } },
+      {
+        status: 503,
+        headers: {
+          'Retry-After': error instanceof LiveSourceError ? error.retryAfter : '30',
+          'Cache-Control': 'no-store',
+        },
+      },
     );
   }
 }

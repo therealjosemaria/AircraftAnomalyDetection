@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import './globals.css';
 import { SiteNav, SiteFooter } from '../components/SiteNav';
 export const metadata: Metadata = {
-  title: 'Flight Observatory',
+  title: 'Aircraft Anomaly Detection',
   description: 'Live aircraft telemetry across Australia, New Zealand and Southeast Asia.',
   robots: { index: false, follow: false },
 };

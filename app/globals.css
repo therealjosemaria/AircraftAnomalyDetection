@@ -1070,3 +1070,10 @@ footer {
   margin: 0;
   font-size: 12px;
 }
+.site-nav .brand {
+  min-width: 0;
+  line-height: 1.3;
+}
+.site-nav .brand span {
+  min-width: 0;
+}

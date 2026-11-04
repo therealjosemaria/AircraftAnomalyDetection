@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'How it works · Flight Observatory' };
+export const metadata: Metadata = { title: 'How it works · Aircraft Anomaly Detection' };
 export default function HowItWorks() {
   return (
     <main className="info-page">

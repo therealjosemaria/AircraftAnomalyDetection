@@ -43,7 +43,7 @@ The published Live view can obtain current positions through a stateless Vercel 
 
 ## Current live-only scope
 
-The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits mainland Australia and Tasmania; selection can show an available route outside that view. Hosted session-history and terrain/backend limitations otherwise remain unchanged.
+The latest owner instruction supersedes earlier replay/Sydney-only UI requirements. Only Live is exposed. Australia, New Zealand and Southeast Asia are monitored through one global GA/business-jet batch type query followed by geographic-envelope filtering in `lib/coverage.ts`. This preserves the original aircraft-category scope; counts represent available matching telemetry rather than every aircraft in those countries. Historical fixtures and validation scripts remain offline research resources. The map initially fits Greater Sydney; selection can show an available route outside that view. Hosted session-history and terrain/backend limitations otherwise remain unchanged.
 
 ## Optional provider enrichment
 
@@ -51,6 +51,6 @@ The Aviationstack adapter can enrich existing collector observations with indepe
 
 ## Current map presentation
 
-The map now starts over mainland Australia and Tasmania, with airplane silhouettes for every delivered aircraft. Selecting a marker or table row displays observed history and, where matched route metadata exists, a dashed great-circle preview between reference airport coordinates. The route is approximate geographic context, not a filed flight plan, intent or projected impact. Unknown endpoints remain unavailable. A separate red terrain estimate retains its existing meaning.
+The map now starts over Greater Sydney, with airplane silhouettes for every delivered aircraft. Selecting a marker or table row displays observed history and, where matched route metadata exists, a dashed great-circle preview between reference airport coordinates. The route is approximate geographic context, not a filed flight plan, intent or projected impact. Unknown endpoints remain unavailable. A separate red terrain estimate retains its existing meaning.
 
 The ineffective type-filter checkbox has been removed; all aircraft delivered by the current upstream feed are listed. Geographic ingestion envelopes, upstream type allowlist and the pending Australia origin/destination population requirement remain unchanged by this presentation update. Provider quotas and detector/terrain numerical policy are unchanged.

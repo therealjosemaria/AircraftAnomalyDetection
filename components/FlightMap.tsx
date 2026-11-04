@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import type { Observation, Aircraft } from '../lib/telemetry';
 import type { RouteResolution } from '../lib/routes';
-import { AUSTRALIA_BOUNDS, approximateRoute, mapLongitude } from '../lib/map-route';
+import { SYDNEY_BOUNDS, approximateRoute, mapLongitude } from '../lib/map-route';
 export type Forecast = {
   available: boolean;
   reason?: string | null;
@@ -43,7 +43,7 @@ export default function FlightMap({
       zoomControl: false,
       scrollWheelZoom: false,
       zoomSnap: 0.25,
-    }).setView([-27, 134], 4);
+    }).setView([-33.85, 151], 9);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -52,12 +52,12 @@ export default function FlightMap({
     L.control.zoom({ position: 'bottomright' }).addTo(instance);
     let userMoved = false,
       fitting = false;
-    const fitAustralia = () => {
+    const fitSydney = () => {
       fitting = true;
-      instance.fitBounds(AUSTRALIA_BOUNDS, { padding: [12, 12], animate: false });
+      instance.fitBounds(SYDNEY_BOUNDS, { padding: [12, 12], animate: false });
       fitting = false;
     };
-    fitAustralia();
+    fitSydney();
     instance.on('dragstart zoomstart', () => {
       if (!fitting) userMoved = true;
     });
@@ -65,7 +65,7 @@ export default function FlightMap({
     layer.current = L.layerGroup().addTo(instance);
     const observer = new ResizeObserver(() => {
       instance.invalidateSize({ pan: false });
-      if (!userMoved) fitAustralia();
+      if (!userMoved) fitSydney();
     });
     observer.observe(element.current);
     return () => {
@@ -188,7 +188,5 @@ export default function FlightMap({
     else if (!instance.getBounds().pad(-0.1).contains(position))
       instance.panTo(position, { animate: false });
   }, [focusId, history, route]);
-  return (
-    <div ref={element} className="map" aria-label="Live aircraft map, starting over Australia" />
-  );
+  return <div ref={element} className="map" aria-label="Live aircraft map, starting over Sydney" />;
 }
