@@ -12,6 +12,8 @@ No messaging, push/email notifications, emergency-service integrations, news mon
 
 ## Implemented achievements
 
+- Home opens with general monitoring counts; selecting a plane opens available aircraft details and an Overview action returns to the summary. Vertical speed, the bottom altitude chart and the manual time-to-ground panel are removed from the interface; descent analysis remains internal. Arrival timing and conditional ground projections are kept as distinct concepts.
+
 - Added a separate [Nearby tab](https://aircraft-anomaly-detection.vercel.app/nearby) with GUMWHEEL address search/reverse lookup and compact address display, all-type geographic telemetry, privately stored seven-day observations, recorded route segments and an evidence-gated six-hour historical estimate. Collection runs while that location is viewed; it does not provide existing seven-day coverage or a validated forecast. See [Nearby](docs/NEARBY.md).
 
 - Added optional hosted AirLabs and Aviationstack route adapters, identity/time checks, field fusion and durable free-tier request limits in the standalone collector. The Production key and approved private quota store are connected; the first guarded lookup succeeded, while route-field/coverage checks remain pending; this does not activate the all-Australian-departures/arrivals view. See [provider integration and setup](docs/PROVIDER_FUSION.md).
